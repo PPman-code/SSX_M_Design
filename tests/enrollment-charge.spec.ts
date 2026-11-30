@@ -11,7 +11,17 @@ test('teacher App charge navigation returns through the charge hub to the workbe
   const chargeEntry = page.getByRole('button', { name: '收费', exact: true });
   await chargeEntry.click();
   const chargeHub = page.getByRole('main', { name: '报名收费', exact: true });
-  await chargeHub.getByRole('button', { name: /^快速收费/ }).click();
+  const enrollment = chargeHub.getByRole('region', { name: '主要收费方式' });
+  const temporary = chargeHub.getByRole('region', { name: '扫码收款', exact: true });
+  await expect(enrollment.getByRole('button', { name: /^学员收费/ })).toBeVisible();
+  await expect(temporary.getByText('不生成智校收据，不关联正式学员')).toBeVisible();
+  await expect(temporary.getByRole('button', { name: '收款码', exact: true })).toBeVisible();
+  await expect(temporary.getByRole('button', { name: '扫码收款', exact: true })).toBeVisible();
+  await temporary.getByRole('button', { name: '扫码收款说明' }).click();
+  const help = page.getByRole('dialog', { name: '扫码收款说明' });
+  await expect(help).toBeVisible();
+  await help.getByRole('button', { name: '知道了' }).click();
+  await enrollment.getByRole('button', { name: /^快速收费/ }).click();
   const quickCharge = page.getByRole('main', { name: '快速收费', exact: true });
   await expect(quickCharge).toBeVisible();
   const homeIndicator = page.locator('.app-home-indicator');
@@ -152,6 +162,8 @@ test('teacher App order management uses navigation controls and filters demo ord
   const searchRow = orders.getByRole('search', { name: '搜索学员订单区域' });
   const search = searchRow.getByRole('textbox', { name: '搜索学员订单' });
   await expect(searchRow).toHaveCSS('height', '56px');
+  const filter = searchRow.locator('.search-actions').getByRole('button', { name: '筛选订单', exact: true });
+  await expect(filter).toBeVisible();
   await expect(search).toBeVisible();
   await expect(search).not.toBeFocused();
   await search.fill('s6805');
@@ -166,7 +178,7 @@ test('teacher App order management uses navigation controls and filters demo ord
   await nav.getByRole('button', { name: '切换校区：全部校区' }).click();
   await page.getByRole('dialog', { name: '选择校区' }).getByRole('radio', { name: '城西校区' }).click();
   await expect(orders.getByRole('tab', { name: '全部 (4)' })).toBeVisible();
-  await searchRow.getByRole('button', { name: '筛选订单', exact: true }).click();
+  await filter.click();
   const filters = page.getByRole('dialog', { name: '筛选订单' });
   await filters.getByRole('radio', { name: '待收款' }).click();
   await filters.getByRole('button', { name: '确定', exact: true }).click();

@@ -16,6 +16,7 @@ import { CustomerPage } from '../../prospective-students/v1/CustomerPage';
 import { EnrollmentChargePage } from '../../enrollment-charge/v1/EnrollmentChargePage';
 import { OrderManagementPage } from './OrderManagementPage';
 import { RollCallPage } from './RollCallPage';
+import { SchedulePage } from './SchedulePage';
 import { TeacherLogin, TeacherLoginPreviewStatus, type LoginStep, type SmsChallenge } from './TeacherLogin';
 import { TeacherWorkbench } from './TeacherWorkbench';
 import { WorkbenchNavigation, type WorkbenchView } from './WorkbenchNavigation';
@@ -38,6 +39,8 @@ export function TeacherAppPage() {
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [quickChargeOpen, setQuickChargeOpen] = useState(false);
   const [rollCallOpen, setRollCallOpen] = useState(false);
+  const [rollCallInitialTeachers, setRollCallInitialTeachers] = useState<string[]>([]);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [businessTab, setBusinessTab] = useState<BusinessTab>('board');
   const businessDataId = useId();
   const settingsRef = useRef<HTMLButtonElement>(null);
@@ -114,6 +117,7 @@ export function TeacherAppPage() {
     setOrdersOpen(false);
     setQuickChargeOpen(false);
     setRollCallOpen(false);
+    setScheduleOpen(false);
     setAiraOpen(false);
     setWorkbenchView('home');
     setVerifiedPhone('');
@@ -238,9 +242,18 @@ export function TeacherAppPage() {
   }
   if (signedIn && rollCallOpen) {
     return <>
-      <RollCallPage preview={preview} onBack={() => setRollCallOpen(false)} onOpenAira={() => setAiraOpen(true)} />
+      <RollCallPage preview={preview} initialTeachers={rollCallInitialTeachers} onBack={() => setRollCallOpen(false)} onOpenAira={() => setAiraOpen(true)} />
       <AiraChat key={session.schoolId} open={airaOpen} onOpenChange={setAiraOpen}
         onReturnHome={() => { setRollCallOpen(false); setWorkbenchView('home'); }} preview={preview} />
+    </>;
+  }
+  if (signedIn && scheduleOpen) {
+    return <>
+      <SchedulePage preview={preview} onBack={() => setScheduleOpen(false)}
+        onOpenRollCall={() => { setScheduleOpen(false); setRollCallInitialTeachers([]); setRollCallOpen(true); }}
+        onOpenAira={() => setAiraOpen(true)} />
+      <AiraChat key={session.schoolId} open={airaOpen} onOpenChange={setAiraOpen}
+        onReturnHome={() => { setScheduleOpen(false); setWorkbenchView('home'); }} preview={preview} />
     </>;
   }
   if (signedIn && quickChargeOpen) {
@@ -284,7 +297,7 @@ export function TeacherAppPage() {
     {step === 'signed-in' ? showBusinessData
       ? <BusinessData id={businessDataId} tab={businessTab} />
       : showWorkbench
-      ? <TeacherWorkbench onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenRollCall={() => setRollCallOpen(true)} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
+      ? <TeacherWorkbench onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenRollCall={() => { setRollCallInitialTeachers([]); setRollCallOpen(true); }} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
       : showSettings ? <div className="teacher-app-settings">
         <section className="my-menu teacher-app-account" aria-label="账号管理">
           <h2>账号管理</h2>

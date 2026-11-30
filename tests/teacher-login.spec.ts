@@ -483,3 +483,32 @@ test('phone login opens a dedicated verification page and returns to the entered
   await code.pressSequentially('123456');
   await expect(page.getByRole('heading', { name: '选择学校' })).toBeFocused();
 });
+
+test('App prospective customers exposes the filter beside search and keeps sorting in More', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${route}&chrome=app`);
+  await page.getByRole('button', { name: '账号登录' }).click();
+  await enterAccount(page, 'teacher@example.com');
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: /待跟进/ }).click();
+
+  const search = page.getByRole('search', { name: '搜索客户区域' });
+  const filter = search.locator('.search-actions').getByRole('button', { name: '筛选客户', exact: true });
+  await filter.click();
+  const drawer = page.getByRole('dialog', { name: '筛选客户', exact: true });
+  await expect(drawer).toBeVisible();
+  const status = page.locator('.app-page-top .preview-system-status');
+  await expect(status).toBeVisible();
+  const statusBar = (await status.boundingBox())!;
+  const statusBottom = statusBar.y + statusBar.height;
+  expect((await drawer.boundingBox())!.y).toBe(statusBottom);
+  expect((await page.locator('.side-drawer-backdrop').boundingBox())!.y).toBe(statusBottom);
+  await drawer.getByRole('button', { name: '关闭筛选' }).click();
+  await expect(filter).toBeFocused();
+
+  await page.getByRole('button', { name: '更多', exact: true }).click();
+  const menu = page.getByRole('menu', { name: '更多操作' });
+  await expect(menu.getByRole('menuitem', { name: '排序', exact: true })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: '批量管理', exact: true })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: '筛选', exact: true })).toHaveCount(0);
+});

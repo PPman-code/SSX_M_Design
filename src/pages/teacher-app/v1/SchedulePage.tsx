@@ -1,0 +1,1771 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BottomSheet } from '../../../components/ui/BottomSheet';
+import { Button } from '../../../components/ui/Button';
+import { Cell, CellGroup } from '../../../components/ui/Cell';
+import { Icon } from '../../../components/ui/Icon';
+import { ListEnd } from '../../../components/ui/ListEnd';
+import { PopoverMenu } from '../../../components/ui/PopoverMenu';
+import { Search } from '../../../components/ui/Search';
+import { SheetActions, SheetChoiceGroup, SheetSelectionList } from '../../../components/ui/SheetContent';
+import { Tag } from '../../../components/ui/Tag';
+import { WheelPicker } from '../../../components/ui/WheelPicker';
+import { useToast } from '../../../components/ui/useToast';
+import { AppPage } from './AppPage';
+import { BusinessDataAira } from './BusinessData';
+import { courseDurationMinutes } from './course-time';
+import './schedule.css';
+
+type ScheduleScope = 'mine' | 'all' | 'teacher' | 'room';
+type ViewMode = 'month' | 'week';
+type CoursePhase = 'upcoming' | 'finished' | 'canceled';
+type WeekLayout = 'period' | 'range';
+type ColorDimension = 'state' | 'theme' | 'instructor' | 'course' | 'room';
+
+type ScheduleCourse = {
+  id: string;
+  date: string;
+  start: string;
+  end: string;
+  title: string;
+  course: string;
+  campus: string;
+  room: string;
+  instructor: string;
+  assistants: readonly string[];
+  head: string;
+  phase: CoursePhase;
+  attended: number;
+  total: number;
+  students: readonly string[];
+  isMine: boolean;
+};
+
+const scopeOptions: { value: ScheduleScope; label: string }[] = [
+  { value: 'mine', label: '我的课表' },
+  { value: 'all', label: '全部课表' },
+  { value: 'teacher', label: '老师课表' },
+  { value: 'room', label: '教室课表' },
+];
+
+const teacherPool = ['李老师', '王老师', '周老师', '陈老师'] as const;
+const roomPool = [
+  '城东校区 · 教室 01',
+  '城东校区 · 教室 02',
+  '城东校区 · 教室 03',
+  '城西校区 · 教室 04',
+  '城东校区 · 教室 05',
+] as const;
+
+const teachingModeOptions = [
+  { value: '全部', label: '全部' },
+  { value: '集体班', label: '集体班' },
+  { value: '一对一', label: '一对一' },
+  { value: '1对多', label: '1对多' },
+];
+
+const stateFilterOptions = [
+  { value: '全部', label: '全部' },
+  { value: 'upcoming', label: '未上课' },
+  { value: 'finished', label: '已上课' },
+  { value: 'canceled', label: '已取消' },
+];
+
+type FilterFieldKey = 'campus' | 'room' | 'course' | 'className' | 'instructor' | 'student' | 'assistant' | 'head' | 'counselor';
+
+const filterFieldMeta: Record<FilterFieldKey, { label: string; emptyText: string }> = {
+  campus: { label: '上课校区', emptyText: '不限' },
+  room: { label: '教室', emptyText: '不限' },
+  course: { label: '课程', emptyText: '不限' },
+  className: { label: '班级', emptyText: '不限' },
+  instructor: { label: '任课老师', emptyText: '请选择' },
+  student: { label: '上课学员', emptyText: '不限' },
+  assistant: { label: '助教', emptyText: '请选择' },
+  head: { label: '班主任', emptyText: '请选择' },
+  counselor: { label: '学管师', emptyText: '请选择' },
+};
+
+type ScheduleFilters = {
+  campus: string[];
+  room: string[];
+  course: string[];
+  className: string[];
+  instructor: string[];
+  student: string[];
+  assistant: string[];
+  head: string[];
+  counselor: string[];
+  teachingMode: string[];
+  attendance: string[];
+};
+
+const emptyScheduleFilters = (): ScheduleFilters => ({
+  campus: [],
+  room: [],
+  course: [],
+  className: [],
+  instructor: [],
+  student: [],
+  assistant: [],
+  head: [],
+  counselor: [],
+  teachingMode: [],
+  attendance: [],
+});
+
+const phaseLabel: Record<CoursePhase, string> = {
+  upcoming: '未上课',
+  finished: '已上课',
+  canceled: '已取消',
+};
+
+const periodSlots = [
+  { id: 'morning', label: '上午', start: '00:00', end: '12:00' },
+  { id: 'afternoon', label: '下午', start: '12:00', end: '18:00' },
+  { id: 'evening', label: '晚上', start: '18:00', end: '24:00' },
+] as const;
+
+const rangeSlots = [
+  { id: 'r1', label: '08:00–12:00', start: '08:00', end: '12:00' },
+  { id: 'r2', label: '12:00–18:00', start: '12:00', end: '18:00' },
+  { id: 'r3', label: '18:00–21:00', start: '18:00', end: '21:00' },
+] as const;
+
+const colorDimensionOptions: { value: ColorDimension; label: string }[] = [
+  { value: 'state', label: '按上课状态' },
+  { value: 'theme', label: '统一配色' },
+  { value: 'instructor', label: '按任课老师（自动配色）' },
+  { value: 'course', label: '按上课课程（自动配色）' },
+  { value: 'room', label: '按上课教室（自动配色）' },
+];
+
+const todayIso = '2026-11-25';
+const weekdayHeaders = ['一', '二', '三', '四', '五', '六', '日'] as const;
+
+const studentSamplePool = ['陈小宇', '周子涵', '林可', '刘悦', '陈嘉', '杨宁', '宋雨', '赵悦', '何沐', '许乐'] as const;
+
+function makeStudents(count: number, offset: number) {
+  return Array.from({ length: count }, (_, idx) => studentSamplePool[(idx + offset) % studentSamplePool.length]);
+}
+
+function formatAssistants(list: readonly string[], maxShow = 2) {
+  if (list.length === 0) return '-';
+  if (list.length <= maxShow) return list.join('、');
+  return `${list.slice(0, maxShow).join('、')} 等${list.length}人`;
+}
+
+const sampleCourses: readonly ScheduleCourse[] = [
+  // 11-23 周一
+  { id: 's-23-1', date: '2026-11-23', start: '09:00', end: '10:00', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
+  { id: 's-23-2', date: '2026-11-23', start: '14:00', end: '15:30', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['周老师', '陈老师'], head: '刘老师', phase: 'finished', attended: 8, total: 8, students: makeStudents(8, 2), isMine: false },
+  // 11-24 周二
+  { id: 's-24-1', date: '2026-11-24', start: '10:00', end: '11:00', title: '阅读写作 · B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '周老师', assistants: ['李老师'], head: '周老师', phase: 'finished', attended: 0, total: 7, students: makeStudents(7, 1), isMine: false },
+  { id: 's-24-2', date: '2026-11-24', start: '16:30', end: '17:30', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'finished', attended: 9, total: 9, students: makeStudents(9, 3), isMine: true },
+  // 11-25 周三（今天，覆盖 已上课 / 未上课 / 已取消 三种排课状态）
+  { id: 's-25-1', date: '2026-11-25', start: '08:30', end: '09:20', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师', '陈老师'], head: '周老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
+  { id: 's-25-2', date: '2026-11-25', start: '09:40', end: '10:30', title: '阅读写作 · B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: ['周老师', '王老师', '陈老师'], head: '刘老师', phase: 'finished', attended: 0, total: 7, students: makeStudents(7, 4), isMine: true },
+  { id: 's-25-3', date: '2026-11-25', start: '10:45', end: '11:40', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'upcoming', attended: 5, total: 8, students: makeStudents(8, 1), isMine: true },
+  { id: 's-25-4', date: '2026-11-25', start: '13:00', end: '14:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 2), isMine: true },
+  { id: 's-25-5', date: '2026-11-25', start: '14:30', end: '16:00', title: '语文提升班', course: '语文课', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: [], head: '周老师', phase: 'canceled', attended: 0, total: 8, students: makeStudents(8, 5), isMine: true },
+  { id: 's-25-6', date: '2026-11-25', start: '16:30', end: '17:30', title: '钢琴启蒙 · B 班', course: '钢琴启蒙', campus: '城东校区', room: '教室 05', instructor: '陈老师', assistants: [], head: '刘老师', phase: 'canceled', attended: 0, total: 6, students: makeStudents(6, 3), isMine: false },
+  { id: 's-25-7', date: '2026-11-25', start: '18:30', end: '19:30', title: '漫画创作 · A 班', course: '漫画创作', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['李老师', '陈老师'], head: '周老师', phase: 'upcoming', attended: 0, total: 7, students: makeStudents(7, 2), isMine: false },
+  // 11-26 周四
+  { id: 's-26-1', date: '2026-11-26', start: '09:00', end: '10:30', title: '素描基础 · C 班', course: '素描基础', campus: '城东校区', room: '教室 03', instructor: '王老师', assistants: ['周老师'], head: '刘老师', phase: 'upcoming', attended: 0, total: 8, students: makeStudents(8, 1), isMine: false },
+  { id: 's-26-2', date: '2026-11-26', start: '14:00', end: '15:00', title: '少儿水彩 · B 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'upcoming', attended: 0, total: 6, students: makeStudents(6, 4), isMine: true },
+  // 11-27 周五
+  { id: 's-27-1', date: '2026-11-27', start: '15:00', end: '16:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 0), isMine: true },
+  { id: 's-27-2', date: '2026-11-27', start: '19:00', end: '20:00', title: '钢琴启蒙 · B 班', course: '钢琴启蒙', campus: '城东校区', room: '教室 05', instructor: '陈老师', assistants: [], head: '刘老师', phase: 'upcoming', attended: 0, total: 6, students: makeStudents(6, 2), isMine: false },
+  // 11-28 周六
+  { id: 's-28-1', date: '2026-11-28', start: '09:00', end: '10:30', title: '少儿水彩 · 周末班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'upcoming', attended: 0, total: 10, students: makeStudents(10, 1), isMine: true },
+  { id: 's-28-2', date: '2026-11-28', start: '10:45', end: '12:15', title: '钢琴启蒙 · B 班', course: '钢琴启蒙', campus: '城东校区', room: '教室 05', instructor: '陈老师', assistants: [], head: '刘老师', phase: 'upcoming', attended: 0, total: 6, students: makeStudents(6, 3), isMine: false },
+  { id: 's-28-3', date: '2026-11-28', start: '14:00', end: '15:30', title: '阅读写作 · 周末班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '周老师', assistants: ['李老师'], head: '周老师', phase: 'upcoming', attended: 0, total: 10, students: makeStudents(10, 2), isMine: false },
+  // 11-29 周日
+  { id: 's-29-1', date: '2026-11-29', start: '10:00', end: '11:30', title: '创意手工 · 周末班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'upcoming', attended: 0, total: 8, students: makeStudents(8, 4), isMine: true },
+  // 月内其他日期
+  { id: 's-18-1', date: '2026-11-18', start: '14:00', end: '15:00', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师'], head: '周老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 1), isMine: true },
+  { id: 's-20-1', date: '2026-11-20', start: '16:00', end: '17:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: ['周老师'], head: '刘老师', phase: 'finished', attended: 9, total: 9, students: makeStudents(9, 2), isMine: true },
+  { id: 's-30-1', date: '2026-11-30', start: '09:00', end: '10:00', title: '少儿水彩 · A 班', course: '少儿水彩', campus: '城东校区', room: '教室 01', instructor: '李老师', assistants: ['王老师', '陈老师'], head: '周老师', phase: 'finished', attended: 6, total: 6, students: makeStudents(6, 0), isMine: true },
+  { id: 's-30-2', date: '2026-11-30', start: '10:30', end: '11:30', title: '阅读写作 · B 班', course: '阅读写作', campus: '城东校区', room: '教室 02', instructor: '李老师', assistants: ['周老师', '王老师', '陈老师'], head: '刘老师', phase: 'canceled', attended: 0, total: 7, students: makeStudents(7, 2), isMine: true },
+  { id: 's-30-3', date: '2026-11-30', start: '14:00', end: '15:00', title: '创意手工 · A 班', course: '创意手工', campus: '城西校区', room: '教室 04', instructor: '李老师', assistants: [], head: '刘老师', phase: 'upcoming', attended: 0, total: 9, students: makeStudents(9, 1), isMine: true },
+];
+
+function parseIso(iso: string) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function toIso(date: Date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function shiftDays(iso: string, delta: number) {
+  const date = parseIso(iso);
+  date.setDate(date.getDate() + delta);
+  return toIso(date);
+}
+
+function shiftMonths(iso: string, delta: number) {
+  const date = parseIso(iso);
+  const day = date.getDate();
+  date.setDate(1);
+  date.setMonth(date.getMonth() + delta);
+  const maxDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  date.setDate(Math.min(day, maxDay));
+  return toIso(date);
+}
+
+function getMonday(iso: string) {
+  const date = parseIso(iso);
+  const weekday = (date.getDay() + 6) % 7;
+  date.setDate(date.getDate() - weekday);
+  return toIso(date);
+}
+
+function getWeekDays(iso: string) {
+  const monday = parseIso(getMonday(iso));
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return {
+      iso: toIso(d),
+      day: d.getDate(),
+      weekday: weekdayHeaders[i],
+    };
+  });
+}
+
+function getMonthGrid(iso: string) {
+  const date = parseIso(iso);
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const startOffset = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+  const gridStart = new Date(year, month, 1 - startOffset);
+
+  return Array.from({ length: totalCells }, (_, i) => {
+    const d = new Date(gridStart);
+    d.setDate(gridStart.getDate() + i);
+    return {
+      iso: toIso(d),
+      day: d.getDate(),
+      inMonth: d.getMonth() === month,
+    };
+  });
+}
+
+function formatMonthHeading(iso: string) {
+  const d = parseIso(iso);
+  return `${d.getFullYear()}年${d.getMonth() + 1}月`;
+}
+
+function formatShortDate(iso: string) {
+  return iso.slice(5).replace('-', '/');
+}
+
+function formatSelectedDateLabel(iso: string) {
+  const d = parseIso(iso);
+  const weekdayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
+  return `${formatShortDate(iso)} ${weekdayNames[d.getDay()]}${iso === todayIso ? ' · 今天' : ''}`;
+}
+
+function timeOverlaps(aStart: string, aEnd: string, bStart: string, bEnd: string) {
+  return aStart < bEnd && bStart < aEnd;
+}
+
+const autoColorTones = ['tone-a', 'tone-b', 'tone-c', 'tone-d', 'tone-e'] as const;
+function courseColorTone(course: ScheduleCourse, dimension: ColorDimension) {
+  if (dimension === 'theme') return 'tone-a';
+  if (dimension === 'state') {
+    if (course.phase === 'finished') return 'tone-b';
+    if (course.phase === 'canceled') return 'tone-finished';
+    return 'tone-e';
+  }
+  const key = dimension === 'instructor' ? course.instructor : dimension === 'course' ? course.course : `${course.campus}-${course.room}`;
+  const hash = [...key].reduce((sum, ch, idx) => sum + ch.charCodeAt(0) * (idx + 1), 0);
+  return autoColorTones[hash % autoColorTones.length];
+}
+
+function WeekPickerSheet({
+  open,
+  onOpenChange,
+  month,
+  onMonthChange,
+  draft,
+  onDraftChange,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  month: string;
+  onMonthChange: (next: string) => void;
+  draft: string;
+  onDraftChange: (iso: string) => void;
+  onConfirm: () => void;
+}) {
+  const draftMonday = getMonday(draft);
+  const draftSunday = shiftDays(draftMonday, 6);
+  return (
+    <BottomSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="选择周"
+      footer={
+        <SheetActions
+          secondary={{ label: '取消', onClick: () => onOpenChange(false) }}
+          primary={{ label: '确定', onClick: onConfirm }}
+        />
+      }
+    >
+      <div className="schedule-week-picker">
+        <div className="schedule-week-picker-head">
+          <button type="button" className="icon-button touch-target" aria-label="上个月" onClick={() => onMonthChange(shiftMonths(`${month}-01`, -1).slice(0, 7))}>
+            <Icon name="left" size="sm" />
+          </button>
+          <strong>{formatMonthHeading(`${month}-01`)}</strong>
+          <button type="button" className="icon-button touch-target" aria-label="下个月" onClick={() => onMonthChange(shiftMonths(`${month}-01`, 1).slice(0, 7))}>
+            <Icon name="right" size="sm" />
+          </button>
+        </div>
+        <div className="schedule-month-weekdays">
+          {weekdayHeaders.map(w => (
+            <span key={w}>{w}</span>
+          ))}
+        </div>
+        <div className="schedule-month-cells">
+          {getMonthGrid(`${month}-01`).map(cell => {
+            const inWeek = cell.iso >= draftMonday && cell.iso <= draftSunday;
+            return (
+              <button
+                key={cell.iso}
+                type="button"
+                className="schedule-month-cell"
+                data-out={!cell.inMonth || undefined}
+                data-selected={inWeek || undefined}
+                onClick={() => onDraftChange(cell.iso)}
+              >
+                <span className="schedule-month-num">{cell.day}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </BottomSheet>
+  );
+}
+
+export function SchedulePage({
+  preview,
+  onBack,
+  onOpenRollCall,
+  onOpenAira,
+}: {
+  preview?: boolean;
+  onBack: () => void;
+  onOpenRollCall: () => void;
+  onOpenAira: () => void;
+}) {
+  const { showToast } = useToast();
+
+  // 顶部范围切换（我的课表 / 全部课表 / 老师课表 / 教室课表）
+  const [scope, setScope] = useState<ScheduleScope>('mine');
+  const [scopeOpen, setScopeOpen] = useState(false);
+  const scopeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // 月视图 / 周视图（老师、教室课表固定周视图）
+  const [preferredView, setPreferredView] = useState<ViewMode>('month');
+  const isResourceScope = scope === 'teacher' || scope === 'room';
+  const viewMode: ViewMode = isResourceScope ? 'week' : preferredView;
+
+  // 月历折叠 / 展开
+  const [monthFolded, setMonthFolded] = useState(true);
+  const [selectedDate, setSelectedDate] = useState(todayIso);
+
+  // 老师 / 教室多选展示对象
+  const [selectedTeachers, setSelectedTeachers] = useState<string[]>(['李老师', '王老师']);
+  const [selectedRooms, setSelectedRooms] = useState<string[]>(['城东校区 · 教室 01', '城东校区 · 教室 02']);
+  const [resourcePickerOpen, setResourcePickerOpen] = useState(false);
+
+  // 筛选条件
+  const [filters, setFilters] = useState<ScheduleFilters>(emptyScheduleFilters);
+  const [draftFilters, setDraftFilters] = useState<ScheduleFilters>(emptyScheduleFilters);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [pickerField, setPickerField] = useState<FilterFieldKey | null>(null);
+  const [pickerDraft, setPickerDraft] = useState<string[]>([]);
+  const [pickerQuery, setPickerQuery] = useState('');
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+
+  // 周视图时段 & 配色
+  const [weekLayout, setWeekLayout] = useState<WeekLayout>('period');
+  const [colorDimension, setColorDimension] = useState<ColorDimension>('state');
+  const [layoutOpen, setLayoutOpen] = useState(false);
+  const [colorOpen, setColorOpen] = useState(false);
+
+  // 周选择器 & 年月滚轮选择器
+  const [weekPickerOpen, setWeekPickerOpen] = useState(false);
+  const [weekPickerMonth, setWeekPickerMonth] = useState(todayIso.slice(0, 7));
+  const [weekPickerDraft, setWeekPickerDraft] = useState(todayIso);
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+  const [draftYear, setDraftYear] = useState(todayIso.slice(0, 4));
+  const [draftMonth, setDraftMonth] = useState(todayIso.slice(5, 7));
+  const swipeStartRef = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null } | null>(null);
+  const suppressCalendarClickRef = useRef(false);
+  const [swipeOffset, setSwipeOffset] = useState(0);
+  const [swipeAnim, setSwipeAnim] = useState<{ delta: -1 | 0 | 1 } | null>(null);
+
+  // 排课详情 & 上课学员增减
+  const [detailCourse, setDetailCourse] = useState<ScheduleCourse | null>(null);
+  const [courseStudentsMap, setCourseStudentsMap] = useState<Record<string, string[]>>({});
+  const [rosterCourseId, setRosterCourseId] = useState<string | null>(null);
+  const [rosterDraft, setRosterDraft] = useState<string[]>([]);
+  const [rosterQuery, setRosterQuery] = useState('');
+
+  function getCourseStudents(course: ScheduleCourse) {
+    return courseStudentsMap[course.id] ?? [...course.students];
+  }
+
+  // 查老师忙闲模式
+  const [busyOpen, setBusyOpen] = useState(false);
+  const [busyDate, setBusyDate] = useState(todayIso);
+  const [busyWeekPickerOpen, setBusyWeekPickerOpen] = useState(false);
+  const [busyWeekPickerMonth, setBusyWeekPickerMonth] = useState(todayIso.slice(0, 7));
+  const [busyWeekPickerDraft, setBusyWeekPickerDraft] = useState(todayIso);
+  const [busyStart, setBusyStart] = useState('08:00');
+  const [busyEnd, setBusyEnd] = useState('12:00');
+  const [busyTeachers, setBusyTeachers] = useState<string[]>(['李老师', '王老师']);
+  const [busyFilterOpen, setBusyFilterOpen] = useState(false);
+
+  const selectedScopeLabel = scopeOptions.find(opt => opt.value === scope)?.label ?? '我的课表';
+
+  const filterFieldOptions = useMemo<Record<FilterFieldKey, string[]>>(() => {
+    const uniq = (arr: string[]) => Array.from(new Set(arr.filter(Boolean)));
+    return {
+      campus: uniq(sampleCourses.map(c => c.campus)),
+      room: uniq(sampleCourses.map(c => `${c.campus} · ${c.room}`)),
+      course: uniq(sampleCourses.map(c => c.course)),
+      className: uniq(sampleCourses.map(c => c.title)),
+      instructor: [...teacherPool],
+      student: [...studentSamplePool],
+      assistant: [...teacherPool],
+      head: uniq(sampleCourses.map(c => c.head)),
+      counselor: ['张学管', '赵学管', '刘学管'],
+    };
+  }, []);
+
+  const filteredCourses = useMemo(() => {
+    return sampleCourses.filter(course => {
+      if (filters.campus.length > 0 && !filters.campus.includes(course.campus)) return false;
+      if (filters.room.length > 0 && !filters.room.includes(`${course.campus} · ${course.room}`)) return false;
+      if (filters.course.length > 0 && !filters.course.includes(course.course)) return false;
+      if (filters.className.length > 0 && !filters.className.includes(course.title)) return false;
+      if (filters.instructor.length > 0 && !filters.instructor.includes(course.instructor)) return false;
+      if (filters.student.length > 0 && !course.students.some(s => filters.student.includes(s))) return false;
+      if (filters.assistant.length > 0 && !course.assistants.some(a => filters.assistant.includes(a))) return false;
+      if (filters.head.length > 0 && !filters.head.includes(course.head)) return false;
+      if (filters.attendance.length > 0 && !filters.attendance.includes(course.phase)) return false;
+      if (filters.teachingMode.length > 0) {
+        const mode = course.total <= 1 ? '一对一' : course.total <= 6 ? '1对多' : '集体班';
+        if (!filters.teachingMode.includes(mode)) return false;
+      }
+      if (scope === 'mine' && !course.isMine) return false;
+      if (scope === 'teacher' && !selectedTeachers.includes(course.instructor)) return false;
+      if (scope === 'room' && !selectedRooms.includes(`${course.campus} · ${course.room}`)) return false;
+      return true;
+    });
+  }, [scope, filters, selectedTeachers, selectedRooms]);
+
+  const courseCountsByDate = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of filteredCourses) {
+      map.set(c.date, (map.get(c.date) ?? 0) + 1);
+    }
+    return map;
+  }, [filteredCourses]);
+
+  const mondayIso = useMemo(() => getMonday(selectedDate), [selectedDate]);
+  const sundayIso = useMemo(() => shiftDays(mondayIso, 6), [mondayIso]);
+  const weekDays = useMemo(() => getWeekDays(selectedDate), [selectedDate]);
+  const splitMonthWeeks = (dateIso: string) => {
+    const grid = getMonthGrid(dateIso);
+    const weeks: (typeof grid)[] = [];
+    for (let i = 0; i < grid.length; i += 7) {
+      weeks.push(grid.slice(i, i + 7));
+    }
+    return weeks;
+  };
+  const prevStepDate = useMemo(
+    () => (monthFolded ? shiftDays(selectedDate, -7) : shiftMonths(selectedDate, -1)),
+    [selectedDate, monthFolded],
+  );
+  const nextStepDate = useMemo(
+    () => (monthFolded ? shiftDays(selectedDate, 7) : shiftMonths(selectedDate, 1)),
+    [selectedDate, monthFolded],
+  );
+  const prevMonthWeeks = useMemo(() => splitMonthWeeks(prevStepDate), [prevStepDate]);
+  const monthWeeks = useMemo(() => splitMonthWeeks(selectedDate), [selectedDate]);
+  const nextMonthWeeks = useMemo(() => splitMonthWeeks(nextStepDate), [nextStepDate]);
+
+  const periodCount = useMemo(() => {
+    if (viewMode === 'month') {
+      const prefix = selectedDate.slice(0, 7);
+      return filteredCourses.filter(c => c.date.startsWith(prefix)).length;
+    }
+    return filteredCourses.filter(c => c.date >= mondayIso && c.date <= sundayIso).length;
+  }, [filteredCourses, viewMode, selectedDate, mondayIso, sundayIso]);
+
+  const dayCourses = useMemo(
+    () => filteredCourses.filter(c => c.date === selectedDate).sort((a, b) => a.start.localeCompare(b.start)),
+    [filteredCourses, selectedDate],
+  );
+
+  const weekCourses = useMemo(
+    () => filteredCourses.filter(c => c.date >= mondayIso && c.date <= sundayIso),
+    [filteredCourses, mondayIso, sundayIso],
+  );
+
+  const filterCount =
+    filters.campus.length +
+    filters.room.length +
+    filters.course.length +
+    filters.className.length +
+    filters.instructor.length +
+    filters.student.length +
+    filters.assistant.length +
+    filters.head.length +
+    filters.counselor.length +
+    filters.teachingMode.length +
+    filters.attendance.length;
+
+  function handleStep(delta: number) {
+    setSelectedDate(prev => (monthFolded ? shiftDays(prev, delta * 7) : shiftMonths(prev, delta)));
+  }
+
+  function finishSwipeAnim() {
+    if (!swipeAnim) return;
+    const { delta } = swipeAnim;
+    setSwipeAnim(null);
+    setSwipeOffset(0);
+    if (delta !== 0) {
+      handleStep(delta);
+    }
+  }
+
+  useEffect(() => {
+    if (!swipeAnim) return;
+    const { delta } = swipeAnim;
+    const timer = window.setTimeout(() => {
+      setSwipeAnim(null);
+      setSwipeOffset(0);
+      if (delta !== 0) {
+        setSelectedDate(prev => (monthFolded ? shiftDays(prev, delta * 7) : shiftMonths(prev, delta)));
+      }
+    }, 260);
+    return () => window.clearTimeout(timer);
+  }, [swipeAnim, monthFolded]);
+
+  function openFilter() {
+    setDraftFilters(filters);
+    setFilterOpen(true);
+  }
+
+  function toggleDraftArray(key: keyof ScheduleFilters, value: string) {
+    if (value === '全部') {
+      setDraftFilters(prev => ({ ...prev, [key]: [] }));
+      return;
+    }
+    setDraftFilters(prev => {
+      const curr = prev[key];
+      return {
+        ...prev,
+        [key]: curr.includes(value) ? curr.filter(item => item !== value) : [...curr, value],
+      };
+    });
+  }
+
+  function formatFieldSummary(key: FilterFieldKey, values: string[]) {
+    if (values.length === 0) return filterFieldMeta[key].emptyText;
+    return values.join('、');
+  }
+
+  function toggleResourceItem(item: string) {
+    if (scope === 'teacher') {
+      setSelectedTeachers(prev => (prev.includes(item) ? prev.filter(x => x !== item) : [...prev, item]));
+    } else if (scope === 'room') {
+      setSelectedRooms(prev => (prev.includes(item) ? prev.filter(x => x !== item) : [...prev, item]));
+    }
+  }
+
+  // ── 查老师忙闲子页面 ──
+  if (busyOpen) {
+    const busyMonday = getMonday(busyDate);
+    const busyDays = getWeekDays(busyDate);
+    const busySunday = shiftDays(busyMonday, 6);
+    const isCurrentBusyWeek = busyMonday === getMonday(todayIso);
+
+    return (
+      <AppPage
+        title="查老师忙闲"
+        preview={preview}
+        backIcon="left"
+        backLabel="返回课表"
+        onBack={() => setBusyOpen(false)}
+        className="schedule-page"
+        scrollKey="schedule-busy"
+        actions={
+          <button
+            type="button"
+            className="app-page-icon-button schedule-filter-btn"
+            data-active={busyTeachers.length > 0 || undefined}
+            aria-label="筛选老师忙闲"
+            onClick={() => setBusyFilterOpen(true)}
+          >
+            <Icon name="list-filter" />
+            {busyTeachers.length > 0 && <span className="schedule-active-dot" />}
+          </button>
+        }
+        footer={<BusinessDataAira onOpen={onOpenAira} />}
+      >
+        <div className="schedule-sticky">
+          <div className="schedule-toolbar">
+            <div className="schedule-period-nav">
+              <Button
+                variant="text"
+                className="schedule-period-trigger"
+                aria-label="选择周"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setBusyWeekPickerMonth(busyDate.slice(0, 7));
+                  setBusyWeekPickerDraft(busyDate);
+                  setBusyWeekPickerOpen(true);
+                }}
+              >
+                <span>
+                  {formatShortDate(busyMonday)}–{formatShortDate(busySunday)}
+                </span>
+                <Icon name="down" size="xs" />
+              </Button>
+            </div>
+            {!isCurrentBusyWeek && (
+              <div className="schedule-top-tools">
+                <Button variant="soft" size="sm" className="schedule-today-btn touch-target" aria-label="回到今天" onClick={() => setBusyDate(todayIso)}>
+                  今
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="schedule-busy-wrap">
+          {busyTeachers.length === 0 ? (
+            <div className="schedule-empty">
+              <img className="schedule-empty-image" src={`${import.meta.env.BASE_URL}illustrations/empty/guanzai-empty.png`} width="108" height="108" alt="" />
+              <p>请选择老师和时间范围</p>
+              <Button variant="soft" size="sm" onClick={() => setBusyFilterOpen(true)}>
+                去筛选
+              </Button>
+            </div>
+          ) : (
+            <div className="schedule-week-scroll">
+              <div className="schedule-busy-table">
+                <div className="schedule-week-head schedule-rail">
+                  老师／时段
+                  <small>
+                    {busyStart}–{busyEnd}
+                  </small>
+                </div>
+                {busyDays.map(day => (
+                  <div key={day.iso} className="schedule-week-head" data-today={day.iso === todayIso || undefined}>
+                    <span>
+                      周{day.weekday}
+                      {day.iso === todayIso ? ' · 今' : ''}
+                    </span>
+                    <strong>{formatShortDate(day.iso)}</strong>
+                  </div>
+                ))}
+
+                {busyTeachers.map(teacher => (
+                  <div key={teacher} className="schedule-busy-row">
+                    <div className="schedule-rail schedule-busy-teacher">{teacher}</div>
+                    {busyDays.map(day => {
+                      const matches = sampleCourses.filter(
+                        c =>
+                          c.date === day.iso &&
+                          c.instructor === teacher &&
+                          timeOverlaps(c.start, c.end, busyStart, busyEnd),
+                      );
+                      const status = matches.length === 0 ? '闲' : matches.some(c => c.start <= busyStart && c.end >= busyEnd) ? '忙' : '部分忙';
+                      const tone = status === '闲' ? 'free' : status === '忙' ? 'busy' : 'partial';
+                      return (
+                        <div key={day.iso} className="schedule-busy-cell">
+                          <span className="schedule-busy-badge" data-tone={tone}>
+                            {status}
+                          </span>
+                          {matches.map(m => (
+                            <small key={m.id}>
+                              {m.start}–{m.end}
+                            </small>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <BottomSheet
+          open={busyFilterOpen}
+          onOpenChange={setBusyFilterOpen}
+          title="筛选老师忙闲"
+          footer={
+            <SheetActions
+              secondary={{
+                label: '重置',
+                onClick: () => {
+                  setBusyStart('08:00');
+                  setBusyEnd('12:00');
+                  setBusyTeachers(['李老师', '王老师']);
+                },
+              }}
+              primary={{ label: '确定', onClick: () => setBusyFilterOpen(false) }}
+            />
+          }
+        >
+          <div className="schedule-sheet-section">
+            <h3>查询时段</h3>
+            <div className="schedule-time-inputs">
+              <label>
+                开始时间
+                <input type="time" value={busyStart} onChange={e => setBusyStart(e.target.value)} />
+              </label>
+              <label>
+                结束时间
+                <input type="time" value={busyEnd} onChange={e => setBusyEnd(e.target.value)} />
+              </label>
+            </div>
+            <h3>选择老师</h3>
+            <div className="schedule-check-chips">
+              {teacherPool.map(t => {
+                const active = busyTeachers.includes(t);
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    className="schedule-chip"
+                    aria-pressed={active}
+                    onClick={() => setBusyTeachers(prev => (prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]))}
+                  >
+                    {t}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </BottomSheet>
+        <WeekPickerSheet
+          open={busyWeekPickerOpen}
+          onOpenChange={setBusyWeekPickerOpen}
+          month={busyWeekPickerMonth}
+          onMonthChange={setBusyWeekPickerMonth}
+          draft={busyWeekPickerDraft}
+          onDraftChange={setBusyWeekPickerDraft}
+          onConfirm={() => {
+            setBusyDate(busyWeekPickerDraft);
+            setBusyWeekPickerOpen(false);
+          }}
+        />
+      </AppPage>
+    );
+  }
+
+  // ── 周视图渲染 ──
+  const activeSlots = weekLayout === 'period' ? periodSlots : rangeSlots;
+  const activeResources = scope === 'teacher' ? selectedTeachers : scope === 'room' ? selectedRooms : [''];
+
+  return (
+    <AppPage
+      title={selectedScopeLabel}
+      preview={preview}
+      backIcon="left"
+      backLabel="返回首页"
+      onBack={onBack}
+      className="schedule-page"
+      scrollKey="schedule"
+      navTitle={
+        <>
+          <h1 className="sr-only">课表</h1>
+          <Button
+            ref={scopeButtonRef}
+            className="schedule-scope-button"
+            variant="text"
+            aria-label={`切换课表范围：${selectedScopeLabel}`}
+            aria-haspopup="dialog"
+            aria-expanded={scopeOpen}
+            onClick={() => setScopeOpen(true)}
+          >
+            <span>{selectedScopeLabel}</span>
+            <Icon name="down" size="sm" />
+          </Button>
+        </>
+      }
+      actions={
+        <>
+          <button
+            type="button"
+            className="app-page-icon-button"
+            aria-label="快速排课"
+            onClick={() => showToast({ message: '快速排课请在现有业务系统中办理' })}
+          >
+            <Icon name="plus-circle" />
+          </button>
+          <button
+            ref={filterButtonRef}
+            type="button"
+            className="app-page-icon-button schedule-filter-btn"
+            data-active={filterCount > 0 || undefined}
+            aria-label="筛选排课"
+            aria-haspopup="dialog"
+            onClick={openFilter}
+          >
+            <Icon name="list-filter" />
+            {filterCount > 0 && <span className="schedule-active-dot" />}
+          </button>
+        </>
+      }
+      footer={<BusinessDataAira onOpen={onOpenAira} />}
+    >
+      <div className="schedule-sticky">
+        {/* 顶部工具行：左侧年月/周与课次上下结构，右侧今、配色、查忙闲与月/周切换 */}
+        <div className="schedule-toolbar">
+          <div className="schedule-period-nav">
+            <div className="schedule-period-stack">
+              {viewMode === 'week' ? (
+                <Button
+                  variant="text"
+                  className="schedule-period-trigger"
+                  aria-label="选择周"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setWeekPickerMonth(selectedDate.slice(0, 7));
+                    setWeekPickerDraft(selectedDate);
+                    setWeekPickerOpen(true);
+                  }}
+                >
+                  <span>
+                    {formatShortDate(mondayIso)}–{formatShortDate(sundayIso)}
+                  </span>
+                  <Icon name="down" size="xs" />
+                </Button>
+              ) : (
+                <Button
+                  variant="text"
+                  className="schedule-period-trigger"
+                  aria-label="选择月份"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setDraftYear(selectedDate.slice(0, 4));
+                    setDraftMonth(selectedDate.slice(5, 7));
+                    setMonthPickerOpen(true);
+                  }}
+                >
+                  <span>{formatMonthHeading(selectedDate)}</span>
+                  <Icon name="down" size="xs" />
+                </Button>
+              )}
+              <span className="schedule-period-count">共 {periodCount} 次课</span>
+            </div>
+          </div>
+          <div className="schedule-top-tools">
+            {selectedDate !== todayIso && (
+              <Button variant="soft" size="sm" className="schedule-today-btn touch-target" aria-label="回到今天" onClick={() => setSelectedDate(todayIso)}>
+                今
+              </Button>
+            )}
+            {viewMode === 'week' && (
+              <button type="button" className="icon-button touch-target" aria-label="配色" aria-haspopup="dialog"
+                aria-expanded={colorOpen} onClick={() => setColorOpen(true)}>
+                <Icon name="schedule-palette" size="base" />
+              </button>
+            )}
+            <button type="button" className="icon-button touch-target" aria-label="查忙闲" onClick={() => setBusyOpen(true)}>
+              <Icon name="clock-circle" size="base" />
+            </button>
+            {!isResourceScope && (
+              <div className="schedule-view-switch" role="group" aria-label="课表视图切换">
+                <button type="button" className="schedule-view-btn" aria-pressed={viewMode === 'month'} onClick={() => setPreferredView('month')}>
+                  月
+                </button>
+                <button type="button" className="schedule-view-btn" aria-pressed={viewMode === 'week'} onClick={() => setPreferredView('week')}>
+                  周
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 已选筛选条件标签 */}
+        {filterCount > 0 && (
+          <div className="schedule-filter-chips">
+            {filters.campus.map(c => (
+              <button key={`campus-${c}`} type="button" className="schedule-filter-chip" onClick={() => setFilters(prev => ({ ...prev, campus: prev.campus.filter(x => x !== c) }))}>
+                {c} ×
+              </button>
+            ))}
+            {filters.course.map(c => (
+              <button key={`course-${c}`} type="button" className="schedule-filter-chip" onClick={() => setFilters(prev => ({ ...prev, course: prev.course.filter(x => x !== c) }))}>
+                {c} ×
+              </button>
+            ))}
+            {filters.attendance.map(a => (
+              <button key={`att-${a}`} type="button" className="schedule-filter-chip" onClick={() => setFilters(prev => ({ ...prev, attendance: prev.attendance.filter(x => x !== a) }))}>
+                {phaseLabel[a as CoursePhase]} ×
+              </button>
+            ))}
+            {(filters.room.length > 0 || filters.className.length > 0 || filters.instructor.length > 0 || filters.student.length > 0 || filters.assistant.length > 0 || filters.head.length > 0 || filters.counselor.length > 0 || filters.teachingMode.length > 0) && (
+              <button type="button" className="schedule-filter-chip" onClick={() => setFilters(emptyScheduleFilters)}>
+                清空筛选 ×
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* 月视图日历区（可折叠为周条，支持跟手左右滑动切换上/下月或周，上下滑动展开/收起月历） */}
+        {viewMode === 'month' && (
+          <div
+            className="schedule-calendar-panel"
+            onPointerDown={e => {
+              if (!e.isPrimary || e.button !== 0 || swipeAnim) return;
+              suppressCalendarClickRef.current = false;
+              swipeStartRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null };
+            }}
+            onPointerMove={e => {
+              const start = swipeStartRef.current;
+              if (!start || start.id !== e.pointerId) return;
+              const dx = e.clientX - start.x;
+              const dy = e.clientY - start.y;
+              if (!start.axis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+                start.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+                suppressCalendarClickRef.current = true;
+              }
+              if (start.axis === 'x') {
+                setSwipeOffset(dx);
+              }
+            }}
+            onPointerUp={e => {
+              const start = swipeStartRef.current;
+              swipeStartRef.current = null;
+              if (!start || start.id !== e.pointerId) return;
+              const dx = e.clientX - start.x;
+              const dy = e.clientY - start.y;
+              if (Math.hypot(dx, dy) > 12) {
+                suppressCalendarClickRef.current = true;
+              }
+              if (start.axis === 'x' || (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.2)) {
+                if (Math.abs(dx) > 44) {
+                  setSwipeAnim({ delta: dx < 0 ? 1 : -1 });
+                } else {
+                  setSwipeAnim({ delta: 0 });
+                }
+              } else {
+                setSwipeOffset(0);
+                if (dy > 32 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+                  setMonthFolded(false);
+                } else if (dy < -32 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+                  setMonthFolded(true);
+                }
+              }
+            }}
+            onPointerCancel={() => {
+              swipeStartRef.current = null;
+              if (swipeOffset !== 0) {
+                setSwipeAnim({ delta: 0 });
+              }
+            }}
+            onClickCapture={e => {
+              if (!suppressCalendarClickRef.current) return;
+              suppressCalendarClickRef.current = false;
+              e.stopPropagation();
+              e.preventDefault();
+            }}
+          >
+            <div className="schedule-month-weekdays" aria-hidden="true">
+              {weekdayHeaders.map(w => (
+                <span key={w}>{w}</span>
+              ))}
+            </div>
+            <div className="schedule-month-viewport" role="grid" aria-label={monthFolded ? '本周日期' : '本月日期'}>
+              <div
+                className="schedule-month-track"
+                data-animating={swipeAnim ? 'true' : undefined}
+                style={{
+                  transform: swipeAnim
+                    ? `translate3d(${swipeAnim.delta === 1 ? '-200%' : swipeAnim.delta === -1 ? '0%' : '-100%'}, 0, 0)`
+                    : `translate3d(calc(-100% + ${swipeOffset}px), 0, 0)`,
+                }}
+                onTransitionEnd={e => {
+                  if (e.target === e.currentTarget && e.propertyName === 'transform') {
+                    finishSwipeAnim();
+                  }
+                }}
+              >
+                {[
+                  { key: 'prev', weeks: prevMonthWeeks, activeIso: prevStepDate, interactive: false },
+                  { key: 'curr', weeks: monthWeeks, activeIso: selectedDate, interactive: true },
+                  { key: 'next', weeks: nextMonthWeeks, activeIso: nextStepDate, interactive: false },
+                ].map(panel => (
+                  <div
+                    key={panel.key}
+                    className="schedule-month-weeks"
+                    aria-hidden={!panel.interactive || undefined}
+                  >
+                    {panel.weeks.map((week, wIdx) => {
+                      const isActiveWeek = week.some(c => c.iso === panel.activeIso);
+                      const rowContent = (
+                        <div className="schedule-month-cells">
+                          {week.map(cell => {
+                            const isSelected = panel.interactive && cell.iso === selectedDate;
+                            const isToday = cell.iso === todayIso;
+                            const count = courseCountsByDate.get(cell.iso) ?? 0;
+                            return (
+                              <button
+                                key={cell.iso}
+                                type="button"
+                                className="schedule-month-cell"
+                                data-out={(!monthFolded && !cell.inMonth) || undefined}
+                                data-selected={isSelected || undefined}
+                                data-today={isToday || undefined}
+                                aria-pressed={isSelected}
+                                tabIndex={!panel.interactive || (monthFolded && !isActiveWeek) ? -1 : undefined}
+                                onClick={() => panel.interactive && setSelectedDate(cell.iso)}
+                              >
+                                <span className="schedule-month-num">{isToday && !isSelected ? '今' : cell.day}</span>
+                                <small className="schedule-month-count">{count > 0 ? `${count}节` : ''}</small>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                      if (isActiveWeek) return <div key={`${panel.key}-week-${wIdx}`}>{rowContent}</div>;
+                      return (
+                        <div
+                          key={`${panel.key}-week-${wIdx}`}
+                          className="schedule-month-collapse"
+                          data-open={!monthFolded || undefined}
+                          aria-hidden={monthFolded || undefined}
+                        >
+                          <div className="schedule-month-collapse-inner">{rowContent}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="schedule-fold-btn"
+              aria-expanded={!monthFolded}
+              aria-label={monthFolded ? '展开月历' : '收起月历'}
+              onClick={() => setMonthFolded(f => !f)}
+            >
+              <svg
+                className="schedule-fold-svg"
+                data-folded={monthFolded || undefined}
+                width="36"
+                height="10"
+                viewBox="0 0 36 10"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  className="schedule-fold-line"
+                  d={monthFolded ? 'M3 5L18 5L33 5' : 'M3 7.5L18 2.5L33 7.5'}
+                  stroke="currentColor"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* 主内容区：月视图展示当日课程列表；周视图展示横向时间轴网格 */}
+      {viewMode === 'month' ? (
+        <section className="schedule-day-section" aria-label="当天课程安排">
+          <header className="schedule-day-head">
+            <h2>{formatSelectedDateLabel(selectedDate)}</h2>
+            <div className="schedule-day-head-actions">
+              <span>共 {dayCourses.length} 次课</span>
+              <button
+                type="button"
+                className="schedule-day-add-btn"
+                aria-label="添加排课"
+                onClick={() => showToast({ message: '快速排课请在现有业务系统中办理' })}
+              >
+                <Icon name="plus-circle" size="base" />
+              </button>
+            </div>
+          </header>
+
+          {dayCourses.length === 0 ? (
+            <div className="schedule-empty">
+              <img className="schedule-empty-image" src={`${import.meta.env.BASE_URL}illustrations/empty/guanzai-empty.png`} width="108" height="108" alt="" />
+              <p>当天暂无课程</p>
+              {filterCount > 0 && (
+                <Button
+                  variant="soft"
+                  size="sm"
+                  onClick={() => {
+                    setFilters(emptyScheduleFilters);
+                  }}
+                >
+                  清空筛选
+                </Button>
+              )}
+            </div>
+          ) : (
+            <>
+              <ul className="schedule-list">
+                {dayCourses.map(course => {
+                  const courseStudents = getCourseStudents(course);
+                  return (
+                  <li key={course.id} className="schedule-card" data-phase={course.phase}>
+                    <div className="schedule-course-meta">
+                      <span className="app-course-dot" aria-hidden="true" />
+                      <span className="sr-only">{phaseLabel[course.phase]}</span>
+                      <div className="schedule-course-time">
+                        <strong>
+                          {course.start}–{course.end}
+                        </strong>
+                        <Tag size="sm" tone="neutral">
+                          {courseDurationMinutes(course.start, course.end)}分钟
+                        </Tag>
+                      </div>
+                    </div>
+                    <div className="schedule-course-body">
+                      <span className="schedule-course-connector" aria-hidden="true" />
+                      <div
+                        className="schedule-course-detail"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setDetailCourse(course)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setDetailCourse(course);
+                          }
+                        }}
+                      >
+                        <div className="schedule-course-info">
+                          <p className="schedule-course-name">{course.title}</p>
+                          {scope === 'all' ? (
+                            <>
+                              <p className="schedule-course-desc">
+                                {course.campus} · {course.room} · {course.instructor}
+                              </p>
+                              <p className="schedule-course-desc">
+                                班主任：{course.head || '-'} · 助教：{formatAssistants(course.assistants)}
+                              </p>
+                            </>
+                          ) : (
+                            <p className="schedule-course-desc">
+                              {course.campus} · {course.room} · {course.instructor}
+                            </p>
+                          )}
+                        </div>
+                        <div className="schedule-card-footer">
+                          <div className="schedule-card-attendance">
+                            <button
+                              type="button"
+                              className="schedule-students-trigger touch-target"
+                              onClick={e => {
+                                e.stopPropagation();
+                                setRosterQuery('');
+                                setRosterDraft(courseStudents);
+                                setRosterCourseId(course.id);
+                              }}
+                            >
+                              上课学员：<strong>{courseStudents.length}</strong> 人
+                              <Icon name="right" size="xs" />
+                            </button>
+                            <Tag
+                              size="sm"
+                              tone={
+                                course.phase === 'finished'
+                                  ? 'success'
+                                  : course.phase === 'canceled'
+                                    ? 'neutral'
+                                    : 'warning'
+                              }
+                            >
+                              {phaseLabel[course.phase]}
+                            </Tag>
+                          </div>
+                          <Button
+                            variant="soft"
+                            size="sm"
+                            className="schedule-action-btn"
+                            onClick={e => {
+                              e.stopPropagation();
+                              onOpenRollCall();
+                            }}
+                          >
+                            点名
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                  );
+                })}
+              </ul>
+              <ListEnd />
+            </>
+          )}
+        </section>
+      ) : (
+        <div className="schedule-week-wrap">
+          <div className="schedule-week-scroll" tabIndex={0} aria-label="周课表，左右滑动查看日期">
+            <div className={`schedule-week-table${isResourceScope ? ' is-resource' : ''}`}>
+              {/* 表头行 */}
+              <div className={`schedule-week-head schedule-rail${isResourceScope ? ' is-resource-head' : ''}`}>
+                <span className="schedule-rail-head-label">
+                  {isResourceScope ? (scope === 'teacher' ? '老师／时段' : '教室／时段') : weekLayout === 'range' ? '时间范围' : '时段'}
+                </span>
+                {isResourceScope ? (
+                  <PopoverMenu
+                    label="周课表设置"
+                    placement="bottom-start"
+                    trigger={
+                      <button type="button" className="schedule-slot-add-btn touch-target" aria-label="添加或设置时段">
+                        <Icon name="plus" size="xs" />
+                      </button>
+                    }
+                    actions={[
+                      {
+                        key: 'resource',
+                        label: scope === 'teacher' ? '选择老师' : '选择教室',
+                        icon: scope === 'teacher' ? 'user-group' : 'home',
+                        count: scope === 'teacher' ? selectedTeachers.length : selectedRooms.length,
+                        onSelect: () => setResourcePickerOpen(true),
+                      },
+                      {
+                        key: 'layout',
+                        label: '编辑时段',
+                        icon: 'clock-circle',
+                        onSelect: () => setLayoutOpen(true),
+                      },
+                    ]}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="schedule-slot-add-btn touch-target"
+                    aria-label="编辑时段"
+                    onClick={() => setLayoutOpen(true)}
+                  >
+                    <Icon name="settings" size="xs" />
+                  </button>
+                )}
+              </div>
+              {weekDays.map(day => (
+                <div
+                  key={day.iso}
+                  className="schedule-week-head"
+                  data-today={day.iso === todayIso || undefined}
+                  data-selected={day.iso === selectedDate || undefined}
+                  onClick={() => setSelectedDate(day.iso)}
+                >
+                  <span>
+                    周{day.weekday}
+                    {day.iso === todayIso ? ' · 今' : ''}
+                  </span>
+                  <strong>{formatShortDate(day.iso)}</strong>
+                </div>
+              ))}
+
+              {/* 内容行 */}
+              {activeResources.map(resource => {
+                const resCourses = isResourceScope
+                  ? weekCourses.filter(c => (scope === 'teacher' ? c.instructor === resource : `${c.campus} · ${c.room}` === resource))
+                  : weekCourses;
+                const shortResourceName = scope === 'room' ? resource.split(' · ')[1] ?? resource : resource;
+
+                return activeSlots.map((slot, slotIndex) => (
+                  <div
+                    key={`${resource}-${slot.id}`}
+                    className="schedule-week-row"
+                    data-slot-divider={slotIndex < activeSlots.length - 1 ? 'dashed' : undefined}
+                  >
+                    {isResourceScope && slotIndex === 0 && (
+                      <div className="schedule-resource-name" style={{ gridRow: `span ${activeSlots.length}` }}>
+                        <span>{shortResourceName}</span>
+                        <PopoverMenu
+                          label={`${shortResourceName}操作`}
+                          placement="bottom-start"
+                          trigger={
+                            <button type="button" className="schedule-resource-more touch-target" aria-label={`${shortResourceName}操作`}>
+                              <Icon name="more" size="sm" />
+                            </button>
+                          }
+                          actions={[
+                            {
+                              key: 'info',
+                              label: '查看信息',
+                              icon: scope === 'teacher' ? 'user' : 'home',
+                              onSelect: () => showToast({ message: `${shortResourceName}信息查看暂未接入` }),
+                            },
+                            {
+                              key: 'remove',
+                              label: `移除${scope === 'teacher' ? '老师' : '教室'}`,
+                              icon: 'a-delete-oneshanchu1',
+                              danger: true,
+                              onSelect: () => toggleResourceItem(resource),
+                            },
+                          ]}
+                        />
+                      </div>
+                    )}
+                    <div className="schedule-rail schedule-slot-rail">
+                      <span>{slot.label}</span>
+                    </div>
+                    {weekDays.map(day => {
+                      const cellCourses = resCourses
+                        .filter(c => c.date === day.iso && c.start >= slot.start && c.start < slot.end)
+                        .sort((a, b) => a.start.localeCompare(b.start));
+
+                      return (
+                        <div key={day.iso} className="schedule-week-cell" data-today={day.iso === todayIso || undefined}>
+                          {cellCourses.map(course => (
+                            <button
+                              key={course.id}
+                              type="button"
+                              className="schedule-week-lesson"
+                              data-tone={courseColorTone(course, colorDimension)}
+                              onClick={() => setDetailCourse(course)}
+                            >
+                              <b>
+                                {course.start}–{course.end}
+                              </b>
+                              <strong>{course.title}</strong>
+                              <span>{isResourceScope && scope === 'room' ? course.instructor : course.room}</span>
+                              <span className="schedule-week-status" data-phase={course.phase}>
+                                {phaseLabel[course.phase]}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ));
+              })}
+            </div>
+          </div>
+          {isResourceScope && activeResources.length === 0 ? (
+            <div className="schedule-empty">
+              <img className="schedule-empty-image" src={`${import.meta.env.BASE_URL}illustrations/empty/guanzai-empty.png`} width="108" height="108" alt="" />
+              <p>请选择要查看的{scope === 'teacher' ? '老师' : '教室'}</p>
+              <Button variant="soft" size="sm" onClick={() => setResourcePickerOpen(true)}>
+                添加{scope === 'teacher' ? '老师' : '教室'}
+              </Button>
+            </div>
+          ) : (
+            <p className="schedule-week-hint">左右滑动查看更多日期，点击课程卡片查看详情</p>
+          )}
+        </div>
+      )}
+
+      {/* 课表范围选择弹层 */}
+      <BottomSheet open={scopeOpen} onOpenChange={setScopeOpen} title="选择课表范围" finalFocus={scopeButtonRef}>
+        <SheetSelectionList
+          label="课表范围"
+          options={scopeOptions}
+          value={scope}
+          onChange={value => {
+            setScope(value as ScheduleScope);
+            setScopeOpen(false);
+          }}
+          onReselect={() => setScopeOpen(false)}
+        />
+      </BottomSheet>
+
+      {/* 老师 / 教室多选弹层 */}
+      <BottomSheet
+        open={resourcePickerOpen}
+        onOpenChange={setResourcePickerOpen}
+        title={scope === 'teacher' ? '选择老师' : '选择教室'}
+        footer={<SheetActions primary={{ label: '完成', onClick: () => setResourcePickerOpen(false) }} />}
+      >
+        <div className="schedule-sheet-section">
+          <div className="schedule-check-chips">
+            {(scope === 'teacher' ? teacherPool : roomPool).map(item => {
+              const active = scope === 'teacher' ? selectedTeachers.includes(item) : selectedRooms.includes(item);
+              return (
+                <button key={item} type="button" className="schedule-chip" aria-pressed={active} onClick={() => toggleResourceItem(item)}>
+                  {item}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </BottomSheet>
+
+      {/* 筛选条件弹层 */}
+      <BottomSheet
+        open={filterOpen}
+        onOpenChange={setFilterOpen}
+        title="筛选排课"
+        finalFocus={filterButtonRef}
+        footer={
+          <SheetActions
+            secondary={{
+              label: '重置',
+              onClick: () => {
+                const next = emptyScheduleFilters();
+                setDraftFilters(next);
+                setFilters(next);
+                setFilterOpen(false);
+              },
+            }}
+            primary={{
+              label: '确定',
+              onClick: () => {
+                setFilters(draftFilters);
+                setFilterOpen(false);
+              },
+            }}
+          />
+        }
+      >
+        <div className="schedule-filter-drawer">
+          {(
+            [
+              { title: '上课地点', keys: ['campus', 'room'] as const },
+              { title: '课程与班级', keys: ['course', 'className'] as const },
+              { title: '人员', keys: ['instructor', 'student', 'assistant', 'head', 'counselor'] as const },
+            ] as const
+          ).map(group => (
+            <section key={group.title} className="schedule-filter-card">
+              <h3 className="schedule-filter-card-title">{group.title}</h3>
+              <CellGroup label={group.title} variant="block">
+                {group.keys.map(key => {
+                  const selected = draftFilters[key];
+                  return (
+                    <Cell
+                      key={key}
+                      label={filterFieldMeta[key].label}
+                      value={
+                        <span className={selected.length === 0 ? 'schedule-filter-placeholder' : 'schedule-filter-value'}>
+                          {formatFieldSummary(key, selected)}
+                        </span>
+                      }
+                      arrow
+                      onClick={() => {
+                        setPickerQuery('');
+                        setPickerDraft(selected);
+                        setPickerField(key);
+                      }}
+                    />
+                  );
+                })}
+              </CellGroup>
+            </section>
+          ))}
+          <section className="schedule-filter-card schedule-filter-card--choices">
+            <h3 className="schedule-filter-card-title">教学形式与上课状态</h3>
+            <SheetChoiceGroup
+              label="教学形式"
+              options={teachingModeOptions}
+              value={draftFilters.teachingMode.length > 0 ? draftFilters.teachingMode : ['全部']}
+              onToggle={value => toggleDraftArray('teachingMode', value)}
+            />
+            <SheetChoiceGroup
+              label="上课状态"
+              options={stateFilterOptions}
+              value={draftFilters.attendance.length > 0 ? draftFilters.attendance : ['全部']}
+              onToggle={value => toggleDraftArray('attendance', value)}
+            />
+          </section>
+        </div>
+      </BottomSheet>
+
+      {/* 筛选二级多选弹层 */}
+      <BottomSheet
+        open={pickerField !== null}
+        onOpenChange={open => {
+          if (!open) setPickerField(null);
+        }}
+        title={pickerField ? `选择${filterFieldMeta[pickerField].label}` : ''}
+        footer={
+          <SheetActions
+            secondary={{ label: '取消', onClick: () => setPickerField(null) }}
+            primary={{
+              label: '确定',
+              onClick: () => {
+                if (pickerField) {
+                  setDraftFilters(prev => ({ ...prev, [pickerField]: pickerDraft }));
+                }
+                setPickerField(null);
+              },
+            }}
+          />
+        }
+      >
+        {pickerField && (
+          <>
+            <Search
+              label={`搜索${filterFieldMeta[pickerField].label}`}
+              placeholder={`搜索${filterFieldMeta[pickerField].label}`}
+              value={pickerQuery}
+              onValueChange={setPickerQuery}
+            />
+            <SheetSelectionList
+              multiple
+              label={`${filterFieldMeta[pickerField].label}选项`}
+              options={[
+                { value: '__all__', label: '不限' },
+                ...filterFieldOptions[pickerField]
+                  .filter(item => !pickerQuery.trim() || item.includes(pickerQuery.trim()))
+                  .map(item => ({ value: item, label: item })),
+              ]}
+              value={pickerDraft.length > 0 ? pickerDraft : ['__all__']}
+              onToggle={value =>
+                setPickerDraft(prev =>
+                  value === '__all__' ? [] : prev.includes(value) ? prev.filter(item => item !== value) : [...prev, value],
+                )
+              }
+            />
+          </>
+        )}
+      </BottomSheet>
+
+      {/* 月份滚轮选择弹层 */}
+      <BottomSheet
+        open={monthPickerOpen}
+        onOpenChange={setMonthPickerOpen}
+        title="选择月份"
+        footer={
+          <SheetActions
+            secondary={{ label: '取消', onClick: () => setMonthPickerOpen(false) }}
+            primary={{
+              label: '确定',
+              onClick: () => {
+                const day = Number(selectedDate.slice(-2));
+                const maxDay = new Date(Number(draftYear), Number(draftMonth), 0).getDate();
+                setSelectedDate(`${draftYear}-${draftMonth}-${String(Math.min(day, maxDay)).padStart(2, '0')}`);
+                setMonthPickerOpen(false);
+              },
+            }}
+          />
+        }
+      >
+        <WheelPicker
+          label="选择年月"
+          columns={[
+            {
+              key: 'year',
+              label: '年',
+              options: ['2025', '2026', '2027'].map(y => ({ value: y, label: `${y}年` })),
+            },
+            {
+              key: 'month',
+              label: '月',
+              options: Array.from({ length: 12 }, (_, idx) => {
+                const m = String(idx + 1).padStart(2, '0');
+                return { value: m, label: `${idx + 1}月` };
+              }),
+            },
+          ]}
+          value={[draftYear, draftMonth]}
+          onChange={([y, m]) => {
+            setDraftYear(y);
+            setDraftMonth(m);
+          }}
+        />
+      </BottomSheet>
+
+      {/* 周选择器 */}
+      <WeekPickerSheet
+        open={weekPickerOpen}
+        onOpenChange={setWeekPickerOpen}
+        month={weekPickerMonth}
+        onMonthChange={setWeekPickerMonth}
+        draft={weekPickerDraft}
+        onDraftChange={setWeekPickerDraft}
+        onConfirm={() => {
+          setSelectedDate(weekPickerDraft);
+          setWeekPickerOpen(false);
+        }}
+      />
+
+      {/* 时段显示设置 */}
+      <BottomSheet open={layoutOpen} onOpenChange={setLayoutOpen} title="时段显示方式">
+        <SheetSelectionList
+          label="展示维度"
+          options={[
+            { value: 'period', label: '按时段（上午 / 下午 / 晚上）' },
+            { value: 'range', label: '按时间范围（08:00–12:00 / 12:00–18:00 / 18:00–21:00）' },
+          ]}
+          value={weekLayout}
+          onChange={v => {
+            setWeekLayout(v as WeekLayout);
+            setLayoutOpen(false);
+          }}
+          onReselect={() => setLayoutOpen(false)}
+        />
+      </BottomSheet>
+
+      {/* 周课表配色设置 */}
+      <BottomSheet open={colorOpen} onOpenChange={setColorOpen} title="周课表配色">
+        <SheetSelectionList
+          label="配色方式"
+          options={colorDimensionOptions}
+          value={colorDimension}
+          onChange={v => {
+            setColorDimension(v as ColorDimension);
+            setColorOpen(false);
+          }}
+          onReselect={() => setColorOpen(false)}
+        />
+      </BottomSheet>
+
+      {/* 排课详情弹层 */}
+      <BottomSheet
+        open={detailCourse !== null}
+        onOpenChange={open => {
+          if (!open) setDetailCourse(null);
+        }}
+        title="排课详情"
+        footer={
+          detailCourse ? (
+            <SheetActions
+              primary={{
+                label: '点名',
+                onClick: () => {
+                  setDetailCourse(null);
+                  onOpenRollCall();
+                },
+              }}
+            />
+          ) : undefined
+        }
+      >
+        {detailCourse && (
+          <div className="schedule-detail-sheet">
+            <div className="schedule-detail-head">
+              <h3>{detailCourse.title}</h3>
+              <Tag
+                size="sm"
+                tone={
+                  detailCourse.phase === 'finished'
+                    ? 'success'
+                    : detailCourse.phase === 'canceled'
+                      ? 'neutral'
+                      : 'warning'
+                }
+              >
+                {phaseLabel[detailCourse.phase]}
+              </Tag>
+            </div>
+            <p className="schedule-detail-time">
+              {formatSelectedDateLabel(detailCourse.date)} · {detailCourse.start}–{detailCourse.end}
+            </p>
+            <dl className="schedule-detail-meta">
+              <div>
+                <dt>上课校区</dt>
+                <dd>{detailCourse.campus}</dd>
+              </div>
+              <div>
+                <dt>上课教室</dt>
+                <dd>{detailCourse.room}</dd>
+              </div>
+              <div>
+                <dt>任课老师</dt>
+                <dd>{detailCourse.instructor}</dd>
+              </div>
+              <div>
+                <dt>助教 / 班主任</dt>
+                <dd>
+                  助教：{detailCourse.assistants.length > 0 ? detailCourse.assistants.join('、') : '-'} · 班主任：{detailCourse.head || '-'}
+                </dd>
+              </div>
+            </dl>
+            <div className="schedule-detail-students">
+              <div className="schedule-detail-students-head">
+                <h4>上课学员（{getCourseStudents(detailCourse).length} 人）</h4>
+                <Button
+                  variant="text"
+                  size="sm"
+                  onClick={() => {
+                    setRosterQuery('');
+                    setRosterDraft(getCourseStudents(detailCourse));
+                    setRosterCourseId(detailCourse.id);
+                  }}
+                >
+                  增减学员
+                </Button>
+              </div>
+              <div className="schedule-detail-student-chips">
+                {getCourseStudents(detailCourse).map((name, i) => (
+                  <span key={`${name}-${i}`} className="schedule-student-chip">
+                    {name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </BottomSheet>
+
+      {/* 上课学员增减弹层 */}
+      <BottomSheet
+        open={rosterCourseId !== null}
+        onOpenChange={open => {
+          if (!open) setRosterCourseId(null);
+        }}
+        title={rosterCourseId ? `上课学员（已选 ${rosterDraft.length} 人）` : '上课学员'}
+        footer={
+          <SheetActions
+            secondary={{ label: '取消', onClick: () => setRosterCourseId(null) }}
+            primary={{
+              label: '确定',
+              onClick: () => {
+                if (rosterCourseId) {
+                  setCourseStudentsMap(prev => ({ ...prev, [rosterCourseId]: rosterDraft }));
+                  showToast({ message: `已更新上课学员（${rosterDraft.length} 人）` });
+                }
+                setRosterCourseId(null);
+              },
+            }}
+          />
+        }
+      >
+        <Search
+          label="搜索学员"
+          placeholder="搜索学员姓名"
+          value={rosterQuery}
+          onValueChange={setRosterQuery}
+        />
+        <SheetSelectionList
+          multiple
+          label="上课学员名单"
+          options={studentSamplePool
+            .filter(name => !rosterQuery.trim() || name.includes(rosterQuery.trim()))
+            .map(name => ({ value: name, label: name }))}
+          value={rosterDraft}
+          onToggle={name =>
+            setRosterDraft(prev => (prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name]))
+          }
+        />
+      </BottomSheet>
+    </AppPage>
+  );
+}

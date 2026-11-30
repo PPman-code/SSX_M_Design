@@ -137,7 +137,7 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
     </>}
     actions={<button type="button" className="app-page-icon-button" aria-label="学员收费"
       onClick={() => showToast({ message: '学员收费功能请在现有业务系统中办理' })}>
-      <Icon name="chart-pie-2-line" size="base" />
+      <Icon name="student-charge" />
     </button>}
     footer={<BusinessDataAira onOpen={onOpenAira} />}>
     <div ref={controls} className="order-controls">

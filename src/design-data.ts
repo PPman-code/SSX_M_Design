@@ -9,7 +9,7 @@ export const mobileRules = [
 export const componentCatalog = [
   { name: 'Input', label: '输入框', detail: '候选：横排 56 / 垂直 86 / 外置输入区 48px；清除、显隐、提示及状态' },
   { name: 'Button', label: '按钮', detail: '默认 40px 高 / 8px 圆角 / 15px 字号 / 400 字重；统一样式与状态' },
-  { name: 'Icon', label: '图标', detail: `ssx-design · ${iconNames.length} 个本地 SVG 图标` },
+  { name: 'Icon', label: '图标', detail: `ssx-design 原始包 · ${iconNames.length} 个 SVG Symbol · 本地图标` },
   { name: 'Radio / RadioGroup', label: '单选', detail: '圆点确认 / 列表勾选即时生效；禁用与键盘切换' },
   { name: 'Checkbox / CheckboxGroup', label: '多选', detail: '20px 标记；全选半选 / 左右 / 横向 / 卡片 / 禁用' },
   { name: 'Toggle', label: '开关', detail: 'Base UI 行为，独立触控区域' },

@@ -137,9 +137,18 @@
 .icon-library-toolbar { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
 .icon-library-toolbar .field { flex: 1; max-width: 440px; }
 .icon-library-toolbar > span { flex-shrink: 0; padding-bottom: 12px; color: var(--color-text-subtlest); font-size: 12px; }
-.icon-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+.icon-source-group + .icon-source-group { margin-top: 24px; }
+.icon-source-group > h3 { font-size: 16px; line-height: 24px; }
+.icon-format-group { margin-top: 12px; }
+.icon-format-group > h4 { margin: 0 0 8px; font-size: 13px; font-weight: var(--typography-font-weight-medium); }
+.icon-format-group > h4 span { margin-inline-start: 4px; color: var(--color-text-subtle); font-weight: var(--typography-font-weight-regular); }
+.icon-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(110px, 100%), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .icon-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 104px; padding: 16px 8px; border: 1px solid var(--color-border-lighter); border-radius: var(--radius-md); color: var(--color-text); }
 .icon-tile code { font-size: 10px; line-height: 16px; text-align: center; overflow-wrap: anywhere; }
+.icon-preview { display: grid; place-items: center; width: 40px; height: 32px; }
+.icon-preview[data-light-glyph] { border-radius: var(--radius-sm); background: var(--color-popover-dark-surface); }
+.icon-file-preview { width: 32px; height: 24px; object-fit: contain; }
+.icon-asset-path { color: var(--color-text-subtle); font-size: 10px; line-height: 14px; text-align: center; overflow-wrap: anywhere; }
 .icon-empty { padding: 24px; text-align: center; color: var(--color-text-subtlest); font-size: 14px; }
 .icon-library-details > summary:focus-visible { outline: 2px solid var(--color-border-focused); outline-offset: 2px; }
 

@@ -11,7 +11,28 @@
 }
 
 .order-campus-button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.order-management .order-filter-button[data-active] { color: var(--color-text-brand-accessible); }
+.order-management .search-actions {
+  margin-right: 0;
+}
+
+.order-management .order-filter-button {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 8px;
+  background: var(--color-background-neutral-subtlest);
+  color: var(--color-text-subtle);
+}
+
+.order-management .order-filter-button[data-active] {
+  background: var(--color-background-brand-subtle);
+  color: var(--color-text-brand-accessible);
+}
+
+.order-management .order-filter-button:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+  color: var(--color-text-brand-bold);
+}
 
 .order-controls {
   position: sticky;

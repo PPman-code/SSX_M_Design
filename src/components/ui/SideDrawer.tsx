@@ -9,7 +9,7 @@ export function SideDrawer({ open, onOpenChange, title, children, footer, finalF
   footer: ReactNode; finalFocus?: RefObject<HTMLElement | null>;
 }) {
   return <Drawer.Root open={open} onOpenChange={onOpenChange} swipeDirection="right">
-    <Drawer.Portal><Drawer.Backdrop className="sheet-backdrop" /><Drawer.VirtualKeyboardProvider>
+    <Drawer.Portal><Drawer.Backdrop className="sheet-backdrop side-drawer-backdrop" /><Drawer.VirtualKeyboardProvider>
       <Drawer.Viewport className="sheet-viewport side-drawer-viewport">
         <Drawer.Popup className="sheet side-drawer" finalFocus={finalFocus}>
           <div className="side-drawer-heading"><Drawer.Title>{title}</Drawer.Title><Drawer.Close className="icon-button" aria-label="关闭筛选"><Icon name="close" /></Drawer.Close></div>

@@ -22,7 +22,7 @@ export function ChargeHubPage({ preview, onBack, onOpenQuickCharge, onOpenOrders
     showToast({ message: `${label}功能请在现有业务系统中办理` });
   }
 
-  return <AppPage title="报名收费" preview={preview} backIcon="left" backLabel="返回首页" onBack={onBack}
+  return <AppPage title="报名收费" className="charge-hub-page" preview={preview} backIcon="left" backLabel="返回首页" onBack={onBack}
     scrollKey="charge-hub" footer={<BusinessDataAira onOpen={onOpenAira} />}>
     <div className="charge-hub">
       <p className="charge-hub-subtitle">办理报名、收取费用与查询记录</p>
@@ -34,7 +34,7 @@ export function ChargeHubPage({ preview, onBack, onOpenQuickCharge, onOpenOrders
             <span className="charge-hero-arrow" aria-hidden="true"><Icon name="right" size="sm" /></span>
           </div>
           <strong>学员收费</strong>
-          <p>选择学员，添加购买项目，办理报名与收费</p>
+          <p>选择学员和购买项目，办理报名与收费</p>
         </button>
 
         <button type="button" className="charge-hero-card charge-hero-card--quick" onClick={onOpenQuickCharge}>
@@ -43,7 +43,7 @@ export function ChargeHubPage({ preview, onBack, onOpenQuickCharge, onOpenOrders
             <span className="charge-hero-arrow" aria-hidden="true"><Icon name="right" size="sm" /></span>
           </div>
           <strong>快速收费</strong>
-          <p>出示收款二维码，扫码交费，自动关联学员并生成收据</p>
+          <p>家长扫码交费，自动关联学员并生成收据</p>
         </button>
       </section>
 

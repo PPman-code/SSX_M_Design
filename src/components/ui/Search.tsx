@@ -9,13 +9,15 @@ export interface SearchProps {
   placeholder?: string;
   clearLabel?: string;
   actions?: ReactNode;
+  actionsPlacement?: 'outside' | 'inside';
   className?: string;
 }
 
-export function Search({ value, onValueChange, label, placeholder, clearLabel = '清除搜索', actions, className }: SearchProps) {
+export function Search({ value, onValueChange, label, placeholder, clearLabel = '清除搜索', actions, actionsPlacement = 'outside', className }: SearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const actionGroup = actions && <div className="search-actions">{actions}</div>;
   return <div className={['search', className].filter(Boolean).join(' ')} role="search" aria-label={`${label}区域`}>
-    <div className="search-field">
+    <div className="search-field" data-actions-inside={actionsPlacement === 'inside' && !!actions || undefined}>
       <Icon name="search" size="base" className="search-leading-icon" />
       <input
         ref={inputRef}
@@ -32,7 +34,8 @@ export function Search({ value, onValueChange, label, placeholder, clearLabel = 
         }}
       />
       {value && <button type="button" className="search-clear touch-target" aria-label={clearLabel} onClick={() => { onValueChange(''); inputRef.current?.focus(); }}><Icon name="close-circle-fill" size="base" /></button>}
+      {actionsPlacement === 'inside' && actionGroup}
     </div>
-    {actions && <div className="search-actions">{actions}</div>}
+    {actionsPlacement === 'outside' && actionGroup}
   </div>;
 }

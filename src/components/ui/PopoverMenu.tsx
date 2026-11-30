@@ -8,6 +8,7 @@ export interface PopoverMenuAction {
   label: string;
   icon?: IconName;
   dot?: boolean;
+  count?: number;
   danger?: boolean;
   disabled?: boolean;
   onSelect?: () => void;
@@ -37,6 +38,7 @@ export function PopoverMenu({ label, trigger, actions, appearance = 'dark', plac
             {actions.map(action => <Menu.Item key={action.key} className="popover-menu-item" label={action.label} data-danger={action.danger || undefined} disabled={action.disabled} onClick={action.onSelect} closeOnClick>
               {action.icon && <span className="popover-menu-icon"><Icon name={action.icon} /></span>}
               <span className="popover-menu-label">{action.label}</span>
+              {typeof action.count === 'number' && action.count > 0 && <span className="popover-menu-count">{action.count}</span>}
               {action.dot && <span className="popover-menu-dot" role="img" aria-label="有新消息"><img src={`${assets}/${appearance}-dot.svg`} alt="" width={appearance === 'dark' ? 24 : 20} height={appearance === 'dark' ? 24 : 20} /></span>}
             </Menu.Item>)}
           </div>

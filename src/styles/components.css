@@ -299,6 +299,7 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 .popover-menu-item[data-disabled] { opacity: 0.4; }
 .popover-menu-dot { position: relative; flex: 0 0 12px; height: 12px; }
 .popover-menu-dot img { position: absolute; top: 0; left: 0; transform: scale(0.5); transform-origin: 0 0; }
+.popover-menu-count { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-full); background: var(--color-background-danger-bold); color: var(--color-text-inverse); font-size: 11px; line-height: 1; font-weight: var(--typography-font-weight-medium); font-variant-numeric: tabular-nums; }
 .popover-menu-arrow { width: 14px; height: 6px; background: var(--menu-surface); clip-path: polygon(0 0, 100% 0, 50% 100%); pointer-events: none; }
 .popover-menu-arrow[data-side='bottom'] { top: -6px; rotate: 180deg; }
 .popover-menu-arrow[data-side='top'] { bottom: -6px; }

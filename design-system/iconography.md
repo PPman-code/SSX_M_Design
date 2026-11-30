@@ -89,3 +89,11 @@ Icon loading 覆盖为用户提供的 loading-blue.svg / loading-white.svg 渐�
 | 跟班试听 | genbanshiting |
 
 2026-11-25 Loading兼容修正（V/I）：运行时去除SVG中的foreignObject HTML层，将原始ring-mask.svg的alpha遮罩与相同conic-gradient直接绘制在Icon SVG的CSS盒子上，使用border-box与50% 50%旋转中心。保留16px原始轮廓、currentColor、尺寸API及减少动效规则；按钮、开关、Toast与Loading/下拉刷新共同使用此修正，不改源素材和生成物。Safari真机仍需复测。
+
+「设计规范与交付 → 图标库」按本地独立 SVG、本地图片图标和 ssx-design SVG Symbol 分组。独立 SVG 清单由 `pnpm generate:icons` 从 `public` 生成，支持按文件路径或组件图标名查找。
+
+图标库对已确认的版本替代只展示当前条目。AIRA 展示动效版，Loading 展示本地渐变版，出勤率报表装饰展示 v2。原稿、旧页面引用和 Iconfont 原始下载包继续保留。
+
+筛选图标在图标库合并为公共 `list-filter` 条目，学员管理和意向客户的同图副本路径可用于搜索。
+
+教师端 App 课程阶段的 8px 色点由 CSS 和语义色绘制，应用于工作台、上课点名与课表。原 SVG 作为历史素材保留，已移出图标库展示。

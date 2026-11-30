@@ -2,48 +2,71 @@ import { useMemo, useRef, useState } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Calendar } from '../../../components/ui/Calendar';
+import { Cell, CellGroup } from '../../../components/ui/Cell';
 import { Icon } from '../../../components/ui/Icon';
 import { ListEnd } from '../../../components/ui/ListEnd';
-import { SheetActions, SheetSelectionList } from '../../../components/ui/SheetContent';
+import { SheetActions, SheetChoiceGroup, SheetSelectionList } from '../../../components/ui/SheetContent';
 import { Tabs, type TabItem } from '../../../components/ui/Tabs';
 import { Tag } from '../../../components/ui/Tag';
 import { useToast } from '../../../components/ui/useToast';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
+import { type AttendanceStatus } from './CourseAttendanceStatus';
+import { courseDurationMinutes } from './course-time';
 import './roll-call.css';
 
-type CourseStatus = 'upcoming' | 'finished';
-type StatusTab = 'all' | CourseStatus;
+type CoursePhase = 'upcoming' | 'ongoing' | 'finished';
+type StatusTab = 'all' | 'unrecorded' | 'recorded';
+type CourseType = '集体班' | '一对一' | '一对多';
 
 type RollCallCourse = {
   id: string;
   start: string;
   end: string;
   title: string;
+  courseType: CourseType;
   campus: string;
   room: string;
-  teachers: string;
+  instructor: string;
+  head: string;
+  assistants: readonly string[];
   attended: number;
   total: number;
-  status: CourseStatus;
+  phase: CoursePhase;
+  attendance: AttendanceStatus;
 };
+
+const phaseLabel: Record<CoursePhase, string> = { upcoming: '未上课', ongoing: '上课中', finished: '已上课' };
+const attendanceLabel: Record<AttendanceStatus, string> = { recorded: '已点名', overdue: '超时未点名', pending: '未点名' };
 
 const defaultDate = '2026-11-25';
 const weekdayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
 
+function formatAssistants(list: readonly string[], maxShow = 2) {
+  if (list.length === 0) return '-';
+  if (list.length <= maxShow) return list.join('、');
+  return `${list.slice(0, maxShow).join('、')} 等${list.length}人`;
+}
+
 const sampleCourses: readonly RollCallCourse[] = [
-  { id: 'c1', start: '08:30', end: '09:20', title: '少儿水彩 · A 班', campus: '城东校区', room: '教室 01', teachers: '李老师, 王老师', attended: 0, total: 6, status: 'upcoming' },
-  { id: 'c2', start: '09:40', end: '10:30', title: '阅读写作 · B 班', campus: '城东校区', room: '教室 02', teachers: '李老师, 周老师', attended: 0, total: 7, status: 'upcoming' },
-  { id: 'c3', start: '10:45', end: '11:40', title: '素描基础 · C 班', campus: '城东校区', room: '教室 03', teachers: '李老师, 王老师', attended: 0, total: 8, status: 'upcoming' },
-  { id: 'c4', start: '13:00', end: '14:00', title: '创意手工 · A 班', campus: '城西校区', room: '教室 04', teachers: '李老师, 周老师', attended: 0, total: 9, status: 'upcoming' },
-  { id: 'c5', start: '14:00', end: '15:30', title: '语文班', campus: '城东校区', room: '教室 02', teachers: '李老师, 王老师', attended: 0, total: 8, status: 'upcoming' },
+  { id: 'c1', start: '08:30', end: '09:20', title: '少儿水彩 · A 班', courseType: '集体班', campus: '城东校区', room: '教室 01', instructor: '李老师', head: '周老师', assistants: ['王老师', '陈老师'], attended: 6, total: 6, phase: 'finished', attendance: 'recorded' },
+  { id: 'c2', start: '09:40', end: '10:30', title: '阅读写作 · B 班', courseType: '集体班', campus: '城东校区', room: '教室 02', instructor: '王老师', head: '刘老师', assistants: ['周老师', '王老师', '陈老师'], attended: 0, total: 7, phase: 'finished', attendance: 'overdue' },
+  { id: 'c3', start: '10:45', end: '11:40', title: '素描基础 · 1对3', courseType: '一对多', campus: '城东校区', room: '教室 03', instructor: '李老师', head: '周老师', assistants: ['王老师'], attended: 2, total: 3, phase: 'ongoing', attendance: 'recorded' },
+  { id: 'c4', start: '13:00', end: '14:00', title: '创意手工 · A 班', courseType: '集体班', campus: '城西校区', room: '教室 04', instructor: '周老师', head: '刘老师', assistants: ['周老师'], attended: 0, total: 9, phase: 'ongoing', attendance: 'pending' },
+  { id: 'c5', start: '14:00', end: '15:30', title: '语文提升 · 1对1', courseType: '一对一', campus: '城东校区', room: '教室 02', instructor: '李老师', head: '周老师', assistants: [], attended: 0, total: 1, phase: 'upcoming', attendance: 'pending' },
+  { id: 'c6', start: '15:30', end: '16:30', title: '钢琴启蒙 · 1对1', courseType: '一对一', campus: '城东校区', room: '教室 05', instructor: '陈老师', head: '刘老师', assistants: [], attended: 1, total: 1, phase: 'upcoming', attendance: 'recorded' },
 ];
 
-const campusOptions = [
-  { value: 'all', label: '全部校区' },
-  { value: '城东校区', label: '城东校区' },
-  { value: '城西校区', label: '城西校区' },
+const teacherOptions = [
+  { value: '__all__', label: '不限' },
+  { value: '李老师', label: '李老师' },
+  { value: '王老师', label: '王老师' },
+  { value: '周老师', label: '周老师' },
+  { value: '陈老师', label: '陈老师' },
 ];
+
+const allCourseTypes: readonly CourseType[] = ['集体班', '一对一', '一对多'];
+const courseTypeOptions = allCourseTypes.map(value => ({ value, label: value }));
 
 function parseDate(iso: string) {
   const [y, m, d] = iso.split('-').map(Number);
@@ -70,8 +93,9 @@ function formatDateHeading(iso: string) {
   return `${m}/${d} ${weekdayNames[date.getDay()]}`;
 }
 
-export function RollCallPage({ preview, onBack, onOpenAira }: {
+export function RollCallPage({ preview, initialTeachers = [], onBack, onOpenAira }: {
   preview?: boolean;
+  initialTeachers?: readonly string[];
   onBack: () => void;
   onOpenAira: () => void;
 }) {
@@ -79,41 +103,67 @@ export function RollCallPage({ preview, onBack, onOpenAira }: {
   const [date, setDate] = useState(defaultDate);
   const [draftDate, setDraftDate] = useState(defaultDate);
   const [tab, setTab] = useState<StatusTab>('all');
-  const [campus, setCampus] = useState('all');
-  const [draftCampus, setDraftCampus] = useState('all');
+  const [selectedTeachers, setSelectedTeachers] = useState<string[]>(() => [...initialTeachers]);
+  const [draftTeachers, setDraftTeachers] = useState<string[]>(() => [...initialTeachers]);
+  const [teacherPickerDraft, setTeacherPickerDraft] = useState<string[]>([]);
+  const [teacherPickerOpen, setTeacherPickerOpen] = useState(false);
+  const [selectedTypes, setSelectedTypes] = useState<CourseType[]>([...allCourseTypes]);
+  const [draftTypes, setDraftTypes] = useState<CourseType[]>([...allCourseTypes]);
   const [dateOpen, setDateOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const dateButtonRef = useRef<HTMLButtonElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
 
   const dayCourses = useMemo(() => {
-    const base = date === defaultDate ? sampleCourses : sampleCourses.slice(0, 3).map((item, idx) => (
-      idx === 0 ? { ...item, status: 'finished' as const, attended: item.total } : item
+    const base = date === defaultDate ? sampleCourses : sampleCourses.slice(0, 4).map((item, idx) => (
+      idx === 0 ? { ...item, phase: 'finished' as const, attendance: 'recorded' as const, attended: item.total } :
+      idx === 1 ? { ...item, phase: 'finished' as const, attendance: 'overdue' as const } : item
     ));
-    return campus === 'all' ? base : base.filter(item => item.campus === campus);
-  }, [date, campus]);
+    return base.filter(item => {
+      if (selectedTeachers.length > 0 && !selectedTeachers.includes(item.instructor)) return false;
+      if (selectedTypes.length > 0 && !selectedTypes.includes(item.courseType)) return false;
+      return true;
+    });
+  }, [date, selectedTeachers, selectedTypes]);
 
-  const upcomingCount = dayCourses.filter(item => item.status === 'upcoming').length;
-  const finishedCount = dayCourses.filter(item => item.status === 'finished').length;
-  const visibleCourses = tab === 'all' ? dayCourses : dayCourses.filter(item => item.status === tab);
+  const unrecordedCount = dayCourses.filter(item => item.attendance !== 'recorded').length;
+  const recordedCount = dayCourses.filter(item => item.attendance === 'recorded').length;
+  const visibleCourses = tab === 'all' ? dayCourses
+    : tab === 'unrecorded' ? dayCourses.filter(item => item.attendance !== 'recorded')
+    : dayCourses.filter(item => item.attendance === 'recorded');
 
   const tabItems: readonly TabItem<StatusTab>[] = [
     { value: 'all', label: `全部 ${dayCourses.length}`, id: 'roll-call-tab-all', panelId: 'roll-call-panel' },
-    { value: 'upcoming', label: `未上课 ${upcomingCount}`, id: 'roll-call-tab-upcoming', panelId: 'roll-call-panel' },
-    { value: 'finished', label: `已上课 ${finishedCount}`, id: 'roll-call-tab-finished', panelId: 'roll-call-panel' },
+    { value: 'unrecorded', label: `未点名 ${unrecordedCount}`, id: 'roll-call-tab-unrecorded', panelId: 'roll-call-panel' },
+    { value: 'recorded', label: `已点名 ${recordedCount}`, id: 'roll-call-tab-recorded', panelId: 'roll-call-panel' },
   ];
 
+  const hasActiveFilter = selectedTeachers.length > 0 || selectedTypes.length < allCourseTypes.length;
+
   function openFilter() {
-    setDraftCampus(campus);
+    setDraftTeachers(selectedTeachers);
+    setDraftTypes(selectedTypes);
     setFilterOpen(true);
+  }
+
+  function resetAllFilters() {
+    setSelectedTeachers([]);
+    setSelectedTypes([...allCourseTypes]);
   }
 
   return <AppPage title="上课点名" preview={preview} backIcon="left" backLabel="返回首页" onBack={onBack}
     scrollKey="roll-call"
-    actions={<button type="button" className="app-page-icon-button" aria-label="快速排课"
-      onClick={() => showToast({ message: '快速排课请在现有业务系统中办理' })}>
-      <Icon name="plus-circle" />
-    </button>}
+    actions={<>
+      <button type="button" className="app-page-icon-button" aria-label="快速排课"
+        onClick={() => showToast({ message: '快速排课请在现有业务系统中办理' })}>
+        <Icon name="plus-circle" />
+      </button>
+      <button ref={filterButtonRef} type="button" className="app-page-icon-button roll-call-filter-btn"
+        data-active={hasActiveFilter || undefined} aria-label="筛选上课点名" aria-haspopup="dialog" onClick={openFilter}>
+        <Icon name="list-filter" />
+        {hasActiveFilter && <span className="roll-call-active-dot" />}
+      </button>
+    </>}
     footer={<BusinessDataAira onOpen={onOpenAira} />}>
     <div className="roll-call-sticky">
       <div className="roll-call-date-bar">
@@ -129,50 +179,69 @@ export function RollCallPage({ preview, onBack, onOpenAira }: {
             <Icon name="right" size="sm" />
           </button>
         </div>
-        <div className="roll-call-tools">
-          <Button variant="soft" size="sm" className="roll-call-today-btn" aria-label="回到今天" onClick={() => setDate(defaultDate)}>今</Button>
-          <button ref={filterButtonRef} type="button" className="icon-button touch-target roll-call-filter-btn"
-            data-active={campus !== 'all' || undefined} aria-label="筛选上课点名" aria-haspopup="dialog" onClick={openFilter}>
-            <img src={`${import.meta.env.BASE_URL}pages/prospective-students/v1/filter.svg`} width="20" height="20" alt="" />
-            {campus !== 'all' && <span className="roll-call-active-dot" />}
-          </button>
-        </div>
+        {date !== defaultDate && (
+          <div className="roll-call-tools">
+            <Button variant="soft" size="sm" className="roll-call-today-btn touch-target" aria-label="回到今天" onClick={() => setDate(defaultDate)}>今</Button>
+          </div>
+        )}
       </div>
       <Tabs className="roll-call-tabs" label="课程状态" size="secondary" items={tabItems} value={tab} onValueChange={setTab} />
     </div>
 
     <div id="roll-call-panel" role="tabpanel" className="roll-call-list-wrap">
       {visibleCourses.length === 0 ? <div className="roll-call-empty">
+        <img className="roll-call-empty-image" src={`${import.meta.env.BASE_URL}illustrations/empty/guanzai-empty.png`} width="108" height="108" alt="" />
         <p>当前条件下暂无课程</p>
-        {campus !== 'all' && <Button variant="soft" size="sm" onClick={() => setCampus('all')}>重置筛选</Button>}
+        {hasActiveFilter && <Button variant="soft" size="sm" onClick={resetAllFilters}>重置筛选</Button>}
       </div> : <>
         <ul className="roll-call-list" aria-label="上课点名课程列表">
-          {visibleCourses.map(course => <li key={course.id} className="roll-call-card" data-status={course.status}>
-            <div className="roll-call-time">
-              <strong>{course.start}</strong>
-              <span>{course.end}</span>
-            </div>
-            <span className="roll-call-divider" aria-hidden="true" />
-            <div className="roll-call-main">
-              <div className="roll-call-card-head">
-                <h3>{course.title}</h3>
-                <Tag size="sm" tone={course.status === 'finished' ? 'neutral' : 'brand'}>
-                  {course.status === 'finished' ? '已上课' : '未上课'}
-                </Tag>
+          {visibleCourses.map(course => <li key={course.id} className="roll-call-card" data-phase={course.phase} data-attendance={course.attendance}>
+            <div className="roll-call-course-meta">
+              <span className="app-course-dot" aria-hidden="true" />
+              <div className="roll-call-course-time">
+                <strong>{course.start}–{course.end}</strong>
+                <Tag size="sm" tone="neutral">{courseDurationMinutes(course.start, course.end)}分钟</Tag>
+                <span className="sr-only">{phaseLabel[course.phase]}</span>
               </div>
-              <p className="roll-call-meta"><Icon name="location" size="xs" /><span>{course.campus} · {course.room}</span></p>
-              <p className="roll-call-meta"><Icon name="user" size="xs" /><span>{course.teachers}</span></p>
-              <div className="roll-call-card-foot">
-                <span className="roll-call-attendance">出勤 {course.attended}/{course.total}</span>
-                <div className="roll-call-card-actions">
-                  <button type="button" className="icon-button touch-target roll-call-qr-btn" aria-label={`${course.title} 点名二维码`}
-                    onClick={() => showToast({ message: `${course.title} 点名二维码暂未接入` })}>
-                    <Icon name="qrcode-line" size="md" />
-                  </button>
-                  <Button variant="soft" size="sm" className="roll-call-action-btn"
-                    onClick={() => showToast({ message: `${course.title} 点名流程暂未接入` })}>
-                    {course.status === 'finished' ? '查看点名' : '去点名'}
-                  </Button>
+            </div>
+            <div className="roll-call-course-body">
+              <span className="roll-call-course-connector" aria-hidden="true" />
+              <div className="roll-call-course-detail">
+                <div className="roll-call-course-info">
+                  <p className="roll-call-course-name">{course.title}</p>
+                  <p className="roll-call-course-desc">
+                    {course.campus} · {course.room} · {course.instructor}
+                  </p>
+                  <p className="roll-call-course-desc">
+                    班主任：{course.head || '-'} · 助教：{formatAssistants(course.assistants)}
+                  </p>
+                </div>
+                <div className="roll-call-card-footer">
+                  <div className="roll-call-card-attendance">
+                    <span className="roll-call-attendance-count">出勤：<strong>{course.attended}/{course.total}</strong></span>
+                    <Tag
+                      size="sm"
+                      tone={
+                        course.attendance === 'recorded'
+                          ? 'success'
+                          : course.attendance === 'overdue'
+                            ? 'danger'
+                            : 'warning'
+                      }
+                    >
+                      {attendanceLabel[course.attendance]}
+                    </Tag>
+                  </div>
+                  <div className="roll-call-card-actions">
+                    <button type="button" className="icon-button touch-target roll-call-qr-btn" aria-label={`${course.title} 点名二维码`}
+                      onClick={() => showToast({ message: `${course.title} 点名二维码暂未接入` })}>
+                      <Icon name="qrcode" size="md" />
+                    </button>
+                    <Button variant="soft" size="sm" className="roll-call-action-btn"
+                      onClick={() => showToast({ message: `${course.title} 点名流程暂未接入` })}>
+                      点名
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -186,10 +255,67 @@ export function RollCallPage({ preview, onBack, onOpenAira }: {
       onConfirm={() => setDate(draftDate)} minDate="2026-01-01" maxDate="2026-12-31" today={defaultDate} />
 
     <BottomSheet open={filterOpen} onOpenChange={setFilterOpen} title="筛选条件" finalFocus={filterButtonRef}
-      footer={<SheetActions secondary={{ label: '重置', onClick: () => { setCampus('all'); setFilterOpen(false); } }}
-        primary={{ label: '确定', onClick: () => { setCampus(draftCampus); setFilterOpen(false); } }} />}>
-      <SheetSelectionList label="上课校区" options={campusOptions} value={draftCampus}
-        onChange={setDraftCampus} onReselect={() => {}} />
+      footer={<SheetActions secondary={{ label: '重置', onClick: () => { resetAllFilters(); setFilterOpen(false); } }}
+        primary={{ label: '确定', onClick: () => { setSelectedTeachers(draftTeachers); setSelectedTypes(draftTypes); setFilterOpen(false); } }} />}>
+      <div className="roll-call-filter-body">
+        <div className="roll-call-filter-cells">
+          <CellGroup label="任课老师筛选">
+            <Cell
+              label="任课老师"
+              value={draftTeachers.length > 1 ? `已选 ${draftTeachers.length} 位老师` : draftTeachers[0] || '不限'}
+              arrow
+              onClick={() => {
+                setTeacherPickerDraft(draftTeachers);
+                setTeacherPickerOpen(true);
+              }}
+            />
+          </CellGroup>
+        </div>
+        <SheetChoiceGroup
+          label="课程类型"
+          options={courseTypeOptions}
+          value={draftTypes}
+          onToggle={value => {
+            const type = value as CourseType;
+            setDraftTypes(prev => {
+              if (prev.includes(type)) {
+                return prev.length > 1 ? prev.filter(item => item !== type) : prev;
+              }
+              return [...prev, type];
+            });
+          }}
+        />
+      </div>
+    </BottomSheet>
+
+    <BottomSheet
+      open={teacherPickerOpen}
+      onOpenChange={setTeacherPickerOpen}
+      title="选择任课老师"
+      footer={
+        <SheetActions
+          secondary={{ label: '取消', onClick: () => setTeacherPickerOpen(false) }}
+          primary={{
+            label: '确定',
+            onClick: () => {
+              setDraftTeachers(teacherPickerDraft);
+              setTeacherPickerOpen(false);
+            },
+          }}
+        />
+      }
+    >
+      <SheetSelectionList
+        multiple
+        label="任课老师选项"
+        options={teacherOptions}
+        value={teacherPickerDraft.length > 0 ? teacherPickerDraft : ['__all__']}
+        onToggle={value =>
+          setTeacherPickerDraft(prev =>
+            value === '__all__' ? [] : prev.includes(value) ? prev.filter(item => item !== value) : [...prev, value],
+          )
+        }
+      />
     </BottomSheet>
   </AppPage>;
 }

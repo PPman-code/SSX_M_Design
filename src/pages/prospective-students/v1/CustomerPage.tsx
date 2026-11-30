@@ -91,7 +91,15 @@ export function CustomerPage({ appShell }: { appShell?: CustomerAppShell } = {})
   const pageBody = (refreshIndicator?: React.ReactNode) => <>
     <div className="prospect-content">
       {scenario === 'forbidden' ? <div className="prospect-empty" role="status"><h2>暂无客户查看权限</h2><p>请联系管理员开通权限</p></div> : scenario === 'error' ? <>{refreshIndicator}<div className="prospect-empty" role="alert"><h2>加载失败</h2><Button variant="soft" onClick={recover}>重试</Button></div></> : <>
-        {!batch && <Search className="prospect-tools" label="搜索客户" placeholder="搜索姓名 / 电话 / 公立学校" clearLabel="清除搜索" value={query} onValueChange={setQuery} actions={appShell ? undefined : <><button ref={sortRef} type="button" className="icon-button touch-target" aria-label="排序" aria-haspopup="dialog" onClick={() => setSortOpen(true)}><img src={`${import.meta.env.BASE_URL}pages/prospective-students/v1/sort.svg`} width="20" height="20" alt="" /></button><button ref={filterRef} type="button" className="icon-button touch-target" data-active={filterActive || undefined} aria-label="筛选客户" aria-haspopup="dialog" onClick={() => { setFilterKey(key => key + 1); setFilterOpen(true); }}><img src={`${import.meta.env.BASE_URL}pages/prospective-students/v1/filter.svg`} width="20" height="20" alt="" />{filterActive && <span className="prospect-active-dot" />}</button></>} />}
+        {!batch && <Search className="prospect-tools" label="搜索客户" placeholder="搜索姓名 / 电话 / 公立学校" clearLabel="清除搜索" value={query} onValueChange={setQuery}
+          actions={<>
+            {!appShell && <button ref={sortRef} type="button" className="icon-button touch-target" aria-label="排序" aria-haspopup="dialog" onClick={() => setSortOpen(true)}><img src={`${import.meta.env.BASE_URL}pages/prospective-students/v1/sort.svg`} width="20" height="20" alt="" /></button>}
+            <button ref={filterRef} type="button" className={`icon-button touch-target${appShell ? ' prospect-filter-button' : ''}`} data-active={filterActive || undefined}
+              aria-label="筛选客户" aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => { setFilterKey(key => key + 1); setFilterOpen(true); }}>
+              {appShell ? <Icon name="list-filter" size="base" /> : <img src={`${import.meta.env.BASE_URL}pages/prospective-students/v1/filter.svg`} width="20" height="20" alt="" />}
+              {filterActive && <span className="prospect-active-dot" />}
+            </button>
+          </>} />}
         {refreshIndicator}
         <div className="prospect-count"><span aria-live="polite">共 <b>{visible.length}</b> 位客户</span>{!batch && !appShell && <Button variant="text" size="sm" onClick={() => { if (!visible.length) { showToast({ message: '当前没有可批量操作的客户' }); return; } setBatch(true); setSelected([]); }}>批量管理</Button>}</div>
         <div className="prospect-list" role="list" aria-label="客户列表">{visible.map(customer => <article role="listitem" key={customer.id} className={`prospect-card ${selected.includes(customer.id) ? 'is-selected' : ''}`} onClick={batch ? () => toggle(customer.id) : () => externalFlow('客户主页', customer)}>
@@ -103,7 +111,7 @@ export function CustomerPage({ appShell }: { appShell?: CustomerAppShell } = {})
       </>}
     </div>
     <BottomSheet title="排序方式" open={sortOpen} onOpenChange={setSortOpen} finalFocus={appShell ? appMoreRef : sortRef}><div className="prospect-sort-options">{sortOptions.map(option => <button type="button" aria-pressed={sort === option.key} key={option.key} onClick={() => { const nextDescending = sort === option.key ? !descending : option.key !== 'name'; setSort(option.key); setDescending(nextDescending); setSortOpen(false); showToast({ message: nextDescending ? '已按降序排列' : '已按升序排列' }); }}><span>按{option.label === '跟进时间' ? '下次跟进时间' : option.label === '沟通时间' ? '上次沟通时间' : option.label}排序{sort === option.key && <Icon name={descending ? 'arrow-down' : 'arrow-up'} size="sm" />}</span>{sort === option.key && <Icon name="check" size="sm" />}</button>)}</div><p className="prospect-sort-hint">再次点击已选项切换升序 / 降序</p></BottomSheet>
-    <CustomerFilters key={filterKey} value={filters} onApply={setFilters} open={filterOpen} onOpenChange={setFilterOpen} finalFocus={appShell ? appMoreRef : filterRef} />
+    <CustomerFilters key={filterKey} value={filters} onApply={setFilters} open={filterOpen} onOpenChange={setFilterOpen} finalFocus={filterRef} />
     <BottomSheet mode="editor" title="批量修改" open={editOpen} finalFocus={moreRef} onCloseRequest={requestEditClose} onOpenChange={setEditOpen}
       footer={<>{editError && <p role="alert" className="prospect-error">{editError}</p>}<SheetActions secondary={{ label: '取消', onClick: requestEditClose }} primary={{ label: '保存修改', onClick: saveEdit }} /></>}>
       <p className="prospect-edit-hint">已选 {selected.length} 位客户，未选择的字段保持原值。</p>
@@ -128,7 +136,6 @@ export function CustomerPage({ appShell }: { appShell?: CustomerAppShell } = {})
         <button type="button" className="app-page-icon-button" aria-label="添加客户" onClick={() => externalFlow('添加客户')}><Icon name="plus-circle" /></button>
         <PopoverMenu label="更多操作" placement="bottom-end" open={appMoreOpen} onOpenChange={setAppMoreOpen} actions={[
           { key: 'sort', label: '排序', onSelect: () => setSortOpen(true) },
-          { key: 'filter', label: '筛选', dot: filterActive, onSelect: () => { setFilterKey(key => key + 1); setFilterOpen(true); } },
           { key: 'batch', label: '批量管理', onSelect: () => { if (!visible.length) { showToast({ message: '当前没有可批量操作的客户' }); return; } setBatch(true); setSelected([]); } },
         ]} trigger={<button ref={appMoreRef} type="button" className="app-page-icon-button" aria-label="更多"><Icon name="more" /></button>} />
       </> : undefined}

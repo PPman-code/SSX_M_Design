@@ -10,3 +10,5 @@
 .search-actions { display: flex; flex-shrink: 0; align-items: center; gap: 0; margin-right: -8px; }
 .search-actions .icon-button { width: 36px; height: 36px; min-width: 36px; padding: 0; }
 .search-actions > button { position: relative; }
+.search-field[data-actions-inside] { padding-inline-end: 2px; }
+.search-field > .search-actions { margin-right: 0; }
