@@ -93,9 +93,10 @@ function formatDateHeading(iso: string) {
   return `${m}/${d} ${weekdayNames[date.getDay()]}`;
 }
 
-export function RollCallPage({ preview, initialTeachers = [], onBack, onOpenAira }: {
+export function RollCallPage({ preview, initialTeachers = [], backLabel = '返回首页', onBack, onOpenAira }: {
   preview?: boolean;
   initialTeachers?: readonly string[];
+  backLabel?: string;
   onBack: () => void;
   onOpenAira: () => void;
 }) {
@@ -151,7 +152,7 @@ export function RollCallPage({ preview, initialTeachers = [], onBack, onOpenAira
     setSelectedTypes([...allCourseTypes]);
   }
 
-  return <AppPage title="上课点名" preview={preview} backIcon="left" backLabel="返回首页" onBack={onBack}
+  return <AppPage title="上课点名" preview={preview} backIcon="left" backLabel={backLabel} onBack={onBack}
     scrollKey="roll-call"
     actions={<>
       <button type="button" className="app-page-icon-button" aria-label="快速排课"

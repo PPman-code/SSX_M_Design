@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import { Icon } from './Icon';
 import './Search.css';
 
@@ -11,16 +11,18 @@ export interface SearchProps {
   actions?: ReactNode;
   actionsPlacement?: 'outside' | 'inside';
   className?: string;
+  inputRef?: RefObject<HTMLInputElement | null>;
 }
 
-export function Search({ value, onValueChange, label, placeholder, clearLabel = '清除搜索', actions, actionsPlacement = 'outside', className }: SearchProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+export function Search({ value, onValueChange, label, placeholder, clearLabel = '清除搜索', actions, actionsPlacement = 'outside', className, inputRef }: SearchProps) {
+  const localRef = useRef<HTMLInputElement>(null);
+  const fieldRef = inputRef ?? localRef;
   const actionGroup = actions && <div className="search-actions">{actions}</div>;
   return <div className={['search', className].filter(Boolean).join(' ')} role="search" aria-label={`${label}区域`}>
     <div className="search-field" data-actions-inside={actionsPlacement === 'inside' && !!actions || undefined}>
       <Icon name="search" size="base" className="search-leading-icon" />
       <input
-        ref={inputRef}
+        ref={fieldRef}
         type="text"
         enterKeyHint="search"
         aria-label={label}
@@ -33,7 +35,7 @@ export function Search({ value, onValueChange, label, placeholder, clearLabel = 
           }
         }}
       />
-      {value && <button type="button" className="search-clear touch-target" aria-label={clearLabel} onClick={() => { onValueChange(''); inputRef.current?.focus(); }}><Icon name="close-circle-fill" size="base" /></button>}
+      {value && <button type="button" className="search-clear touch-target" aria-label={clearLabel} onClick={() => { onValueChange(''); fieldRef.current?.focus(); }}><Icon name="close-circle-fill" size="base" /></button>}
       {actionsPlacement === 'inside' && actionGroup}
     </div>
     {actionsPlacement === 'outside' && actionGroup}

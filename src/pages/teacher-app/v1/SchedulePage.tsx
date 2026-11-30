@@ -5,13 +5,14 @@ import { Cell, CellGroup } from '../../../components/ui/Cell';
 import { Icon } from '../../../components/ui/Icon';
 import { ListEnd } from '../../../components/ui/ListEnd';
 import { PopoverMenu } from '../../../components/ui/PopoverMenu';
-import { Search } from '../../../components/ui/Search';
+import { AppSearch } from './AppSearch';
 import { SheetActions, SheetChoiceGroup, SheetSelectionList } from '../../../components/ui/SheetContent';
 import { Tag } from '../../../components/ui/Tag';
 import { WheelPicker } from '../../../components/ui/WheelPicker';
 import { useToast } from '../../../components/ui/useToast';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
+import { RollCallPage } from './RollCallPage';
 import { courseDurationMinutes } from './course-time';
 import './schedule.css';
 
@@ -360,12 +361,10 @@ function WeekPickerSheet({
 export function SchedulePage({
   preview,
   onBack,
-  onOpenRollCall,
   onOpenAira,
 }: {
   preview?: boolean;
   onBack: () => void;
-  onOpenRollCall: () => void;
   onOpenAira: () => void;
 }) {
   const { showToast } = useToast();
@@ -395,7 +394,6 @@ export function SchedulePage({
   const [filterOpen, setFilterOpen] = useState(false);
   const [pickerField, setPickerField] = useState<FilterFieldKey | null>(null);
   const [pickerDraft, setPickerDraft] = useState<string[]>([]);
-  const [pickerQuery, setPickerQuery] = useState('');
   const filterButtonRef = useRef<HTMLButtonElement>(null);
 
   // 周视图时段 & 配色
@@ -421,7 +419,6 @@ export function SchedulePage({
   const [courseStudentsMap, setCourseStudentsMap] = useState<Record<string, string[]>>({});
   const [rosterCourseId, setRosterCourseId] = useState<string | null>(null);
   const [rosterDraft, setRosterDraft] = useState<string[]>([]);
-  const [rosterQuery, setRosterQuery] = useState('');
 
   function getCourseStudents(course: ScheduleCourse) {
     return courseStudentsMap[course.id] ?? [...course.students];
@@ -429,6 +426,7 @@ export function SchedulePage({
 
   // 查老师忙闲模式
   const [busyOpen, setBusyOpen] = useState(false);
+  const [rollCallOpen, setRollCallOpen] = useState(false);
   const [busyDate, setBusyDate] = useState(todayIso);
   const [busyWeekPickerOpen, setBusyWeekPickerOpen] = useState(false);
   const [busyWeekPickerMonth, setBusyWeekPickerMonth] = useState(todayIso.slice(0, 7));
@@ -596,6 +594,32 @@ export function SchedulePage({
     } else if (scope === 'room') {
       setSelectedRooms(prev => (prev.includes(item) ? prev.filter(x => x !== item) : [...prev, item]));
     }
+  }
+
+  function renderFilterOptions(field: FilterFieldKey, keyword: string) {
+    const options = filterFieldOptions[field].filter(item => item.includes(keyword));
+    return <>
+      <SheetSelectionList multiple label={`${filterFieldMeta[field].label}选项`}
+        options={[{ value: '__all__', label: '不限' }, ...options.map(item => ({ value: item, label: item }))]}
+        value={pickerDraft.length ? pickerDraft : ['__all__']}
+        onToggle={value => setPickerDraft(prev =>
+          value === '__all__' ? [] : prev.includes(value) ? prev.filter(item => item !== value) : [...prev, value]
+        )} />
+      {keyword && !options.length && <p className="app-search-empty" role="status">没有匹配的选项</p>}
+    </>;
+  }
+
+  function renderRosterOptions(keyword: string) {
+    const options = studentSamplePool.filter(name => name.includes(keyword));
+    if (!options.length) return <p className="app-search-empty" role="status">没有匹配的学员</p>;
+    return <SheetSelectionList multiple label="上课学员名单"
+      options={options.map(name => ({ value: name, label: name }))}
+      value={rosterDraft}
+      onToggle={name => setRosterDraft(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name])} />;
+  }
+
+  if (rollCallOpen) {
+    return <RollCallPage preview={preview} onBack={() => setRollCallOpen(false)} backLabel="返回课表" onOpenAira={onOpenAira} />;
   }
 
   // ── 查老师忙闲子页面 ──
@@ -1187,7 +1211,7 @@ export function SchedulePage({
                               className="schedule-students-trigger touch-target"
                               onClick={e => {
                                 e.stopPropagation();
-                                setRosterQuery('');
+
                                 setRosterDraft(courseStudents);
                                 setRosterCourseId(course.id);
                               }}
@@ -1214,7 +1238,7 @@ export function SchedulePage({
                             className="schedule-action-btn"
                             onClick={e => {
                               e.stopPropagation();
-                              onOpenRollCall();
+                              setRollCallOpen(true);
                             }}
                           >
                             点名
@@ -1469,7 +1493,7 @@ export function SchedulePage({
                       }
                       arrow
                       onClick={() => {
-                        setPickerQuery('');
+
                         setPickerDraft(selected);
                         setPickerField(key);
                       }}
@@ -1521,28 +1545,10 @@ export function SchedulePage({
       >
         {pickerField && (
           <>
-            <Search
-              label={`搜索${filterFieldMeta[pickerField].label}`}
-              placeholder={`搜索${filterFieldMeta[pickerField].label}`}
-              value={pickerQuery}
-              onValueChange={setPickerQuery}
-            />
-            <SheetSelectionList
-              multiple
-              label={`${filterFieldMeta[pickerField].label}选项`}
-              options={[
-                { value: '__all__', label: '不限' },
-                ...filterFieldOptions[pickerField]
-                  .filter(item => !pickerQuery.trim() || item.includes(pickerQuery.trim()))
-                  .map(item => ({ value: item, label: item })),
-              ]}
-              value={pickerDraft.length > 0 ? pickerDraft : ['__all__']}
-              onToggle={value =>
-                setPickerDraft(prev =>
-                  value === '__all__' ? [] : prev.includes(value) ? prev.filter(item => item !== value) : [...prev, value],
-                )
-              }
-            />
+            <AppSearch label={`搜索${filterFieldMeta[pickerField].label}`} preview={preview === true}>
+              {keyword => renderFilterOptions(pickerField, keyword)}
+            </AppSearch>
+            {renderFilterOptions(pickerField, '')}
           </>
         )}
       </BottomSheet>
@@ -1651,7 +1657,7 @@ export function SchedulePage({
                 label: '点名',
                 onClick: () => {
                   setDetailCourse(null);
-                  onOpenRollCall();
+                  setRollCallOpen(true);
                 },
               }}
             />
@@ -1705,7 +1711,7 @@ export function SchedulePage({
                   variant="text"
                   size="sm"
                   onClick={() => {
-                    setRosterQuery('');
+
                     setRosterDraft(getCourseStudents(detailCourse));
                     setRosterCourseId(detailCourse.id);
                   }}
@@ -1748,23 +1754,10 @@ export function SchedulePage({
           />
         }
       >
-        <Search
-          label="搜索学员"
-          placeholder="搜索学员姓名"
-          value={rosterQuery}
-          onValueChange={setRosterQuery}
-        />
-        <SheetSelectionList
-          multiple
-          label="上课学员名单"
-          options={studentSamplePool
-            .filter(name => !rosterQuery.trim() || name.includes(rosterQuery.trim()))
-            .map(name => ({ value: name, label: name }))}
-          value={rosterDraft}
-          onToggle={name =>
-            setRosterDraft(prev => (prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name]))
-          }
-        />
+        <AppSearch label="搜索学员" placeholder="搜索学员姓名" preview={preview === true}>
+          {renderRosterOptions}
+        </AppSearch>
+        {renderRosterOptions('')}
       </BottomSheet>
     </AppPage>
   );

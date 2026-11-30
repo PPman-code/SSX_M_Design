@@ -21,6 +21,7 @@
 ## 使用
 
 页面只使用 Icon，不拼接 Symbol ID，不导入 Iconfont 的字体 CSS/JS。
+「更多」菜单统一复用 ssx-design 的 `more`，竖向三点场景使用同库的 `more-vertical`。旧的微信预览三点图形作为历史素材保留。
 常规下拉选择优先使用本地线形向下图标 `down`，快速收费校区选择已接入。
 默认 md=18px，主要移动端导航可用 lg=24px；点击区域独立扩到 44px。
 说明入口统一 question-circle，移动端点击展开，不依赖悬停。

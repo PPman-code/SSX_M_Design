@@ -19,8 +19,9 @@ interface Props {
   header?: ReactNode;
   className?: string;
   finalFocus?: RefObject<HTMLElement | null>;
+  initialFocus?: RefObject<HTMLElement | null>;
 }
-export function BottomSheet({ open, onOpenChange, title, titleAddon, description, descriptionPlacement = 'below-header', children, footer, header, className = '', finalFocus, mode = 'selection', onCloseRequest, onBack }: Props) {
+export function BottomSheet({ open, onOpenChange, title, titleAddon, description, descriptionPlacement = 'below-header', children, footer, header, className = '', finalFocus, initialFocus, mode = 'selection', onCloseRequest, onBack }: Props) {
   const descriptionElement = description ? <Drawer.Description data-base-ui-swipe-ignore="" className="sheet-description">{description}</Drawer.Description> : null;
   const descriptionUnderTitle = header == null && descriptionPlacement === 'under-title' && descriptionElement !== null;
   const titleElement = <Drawer.Title>{title}{titleAddon && <span className="sheet-title-addon">{titleAddon}</span>}</Drawer.Title>;
@@ -35,7 +36,7 @@ export function BottomSheet({ open, onOpenChange, title, titleAddon, description
         <Drawer.Backdrop className="sheet-backdrop" />
         <Drawer.VirtualKeyboardProvider>
           <Drawer.Viewport className="sheet-viewport">
-            <Drawer.Popup data-base-ui-swipe-ignore={mode === 'editor' ? '' : undefined} className={`sheet sheet--${mode} ${footer != null ? 'sheet--with-footer' : ''} ${className}`} finalFocus={finalFocus}>
+            <Drawer.Popup data-base-ui-swipe-ignore={mode === 'editor' ? '' : undefined} className={`sheet sheet--${mode} ${footer != null ? 'sheet--with-footer' : ''} ${className}`} initialFocus={initialFocus} finalFocus={finalFocus}>
               {header != null ? <>
                 <Drawer.Title className="sr-only">{title}</Drawer.Title>
                 {header}

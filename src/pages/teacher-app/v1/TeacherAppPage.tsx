@@ -25,7 +25,7 @@ import './teacher-mine.css';
 const smsCooldownMs = 60_000;
 
 export function TeacherAppPage() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const toast = useToast();
   const [session, setSession] = useState(readLoginSession);
   const [step, setStep] = useState<LoginStep>(() => session.schoolId ? 'signed-in' : 'phone');
@@ -33,7 +33,7 @@ export function TeacherAppPage() {
   const [airaOpen, setAiraOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [businessDataOpen, setBusinessDataOpen] = useState(false);
-  const [followUpOpen, setFollowUpOpen] = useState(false);
+  const followUpOpen = params.get('appPage') === 'customers';
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [chargeOpen, setChargeOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
@@ -95,7 +95,6 @@ export function TeacherAppPage() {
       setAiraOpen(false);
       setSettingsOpen(false);
       setBusinessDataOpen(false);
-      setFollowUpOpen(false);
       setApprovalOpen(false);
       setStep(stored.schoolId ? 'signed-in' : 'phone');
     }
@@ -111,7 +110,7 @@ export function TeacherAppPage() {
   function restart() {
     setSettingsOpen(false);
     setBusinessDataOpen(false);
-    setFollowUpOpen(false);
+    if (followUpOpen) setFollowUpOpen(false);
     setApprovalOpen(false);
     setChargeOpen(false);
     setOrdersOpen(false);
@@ -129,10 +128,6 @@ export function TeacherAppPage() {
     if (showBusinessData) {
       restoreReportFocus.current = true;
       setBusinessDataOpen(false);
-      return;
-    }
-    if (showFollowUp) {
-      setFollowUpOpen(false);
       return;
     }
     if (showSettings) {
@@ -234,96 +229,90 @@ export function TeacherAppPage() {
     toast.showToast({ message: '未接入' });
   }
 
-  if (showFollowUp) {
-    return <CustomerPage appShell={{ title: '意向客户', backLabel: '返回首页', onBack: () => setFollowUpOpen(false), preview, defaultScope: 'self' }} />;
-  }
-  if (showApproval) {
-    return <ApprovalPage preview={preview} onBack={() => setApprovalOpen(false)} onSearch={showUnavailable} />;
-  }
-  if (signedIn && rollCallOpen) {
-    return <>
-      <RollCallPage preview={preview} initialTeachers={rollCallInitialTeachers} onBack={() => setRollCallOpen(false)} onOpenAira={() => setAiraOpen(true)} />
-      <AiraChat key={session.schoolId} open={airaOpen} onOpenChange={setAiraOpen}
-        onReturnHome={() => { setRollCallOpen(false); setWorkbenchView('home'); }} preview={preview} />
-    </>;
-  }
-  if (signedIn && scheduleOpen) {
-    return <>
-      <SchedulePage preview={preview} onBack={() => setScheduleOpen(false)}
-        onOpenRollCall={() => { setScheduleOpen(false); setRollCallInitialTeachers([]); setRollCallOpen(true); }}
-        onOpenAira={() => setAiraOpen(true)} />
-      <AiraChat key={session.schoolId} open={airaOpen} onOpenChange={setAiraOpen}
-        onReturnHome={() => { setScheduleOpen(false); setWorkbenchView('home'); }} preview={preview} />
-    </>;
-  }
-  if (signedIn && quickChargeOpen) {
-    return <EnrollmentChargePage appShell={{ title: '快速收费', backLabel: '返回报名收费', onBack: () => setQuickChargeOpen(false), preview }} />;
-  }
-  if (signedIn && ordersOpen) {
-    return <>
-      <OrderManagementPage preview={preview} backLabel={chargeOpen ? '返回报名收费' : '返回首页'}
-        onBack={() => setOrdersOpen(false)} onOpenAira={() => setAiraOpen(true)} />
-      <AiraChat key={session.schoolId} open={airaOpen} onOpenChange={setAiraOpen}
-        onReturnHome={() => { setOrdersOpen(false); setChargeOpen(false); setWorkbenchView('home'); }} preview={preview} />
-    </>;
-  }
-  if (signedIn && chargeOpen) {
-    return <>
-      <ChargeHubPage preview={preview} onBack={() => setChargeOpen(false)} onOpenQuickCharge={() => setQuickChargeOpen(true)} onOpenOrders={() => setOrdersOpen(true)} onOpenAira={() => setAiraOpen(true)} />
-      <AiraChat key={session.schoolId} open={airaOpen} onOpenChange={setAiraOpen}
-        onReturnHome={() => { setChargeOpen(false); setQuickChargeOpen(false); setWorkbenchView('home'); }} preview={preview} />
-    </>;
+  function setFollowUpOpen(open: boolean) {
+    const next = new URLSearchParams(params);
+    if (open) next.set('appPage', 'customers');
+    else next.delete('appPage');
+    setParams(next, { replace: true });
   }
 
-  return <AppPage title="教师端-app" showNavTitle={!atLogin && step !== 'verify-phone' && step !== 'select-school' && !showMine} preview={preview}
-    previewStatus={step === 'phone' ? <TeacherLoginPreviewStatus /> : undefined}
-    solidNavOnScroll={showWorkbench || showBusinessData}
-    navFadeDistance={showBusinessData ? 160 : undefined}
-    navLeading={showWorkbench ? <button type="button" className="workbench-campus-switch" aria-label={`当前校区：${currentSchool?.name ?? '星禾艺术学校'}`} onClick={showUnavailable}><span>{currentSchool?.name ?? '星禾艺术学校'}</span><Icon name="school-chevron" size="md" /></button> : undefined}
-    navTitle={signedIn ? <>
-      <h1 className={showWorkbench || showBusinessData ? 'sr-only' : 'app-page-title workbench-heading'} ref={headingRef} tabIndex={-1}>{showBusinessData ? '经营数据专区' : showFollowUp ? '待跟进客户' : showSettings ? '设置' : '工作台'}</h1>
-      {showBusinessData && <BusinessDataTabs id={businessDataId} tab={businessTab} onChange={setBusinessTab} />}
-    </> : undefined}
-    background={background === 'brand' || background === 'transparent' ? background : 'surface'}
-    backIcon={showBusinessData || showFollowUp || showSettings || step === 'account' ? 'left' : step === 'phone' || step === 'signed-in' || back === 'none' ? null : back === 'close' ? 'close' : 'left'}
-    backLabel={showBusinessData || showFollowUp ? '返回首页' : showSettings ? '返回我的' : step === 'account' ? '返回手机号登录' : undefined}
-    onBack={backToLogin}
-    onRefresh={signedIn && !showSettings && !showBusinessData && !showFollowUp ? simulateRefresh : undefined}
-    scrollKey={showBusinessData ? 'business-data' : showFollowUp ? 'follow-up' : undefined}
-    actions={showWorkbench ? <button type="button" className="app-page-icon-button" aria-label="通知" onClick={showUnavailable}><Icon name="home-notification" size="md" /></button>
-      : params.get('appAction') === 'more' ? <button type="button" className="app-page-icon-button" aria-label="App 更多" onClick={showUnavailable}><Icon name="more" /></button> : undefined}
-    footer={showBusinessData ? <BusinessDataAira onOpen={() => setAiraOpen(true)} />
-      : signedIn && !showSettings && !showFollowUp ? <WorkbenchNavigation view={workbenchView} onChange={setWorkbenchView} onAira={() => setAiraOpen(true)} /> : undefined}>
-    {step === 'signed-in' ? showBusinessData
-      ? <BusinessData id={businessDataId} tab={businessTab} />
-      : showWorkbench
-      ? <TeacherWorkbench onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenRollCall={() => { setRollCallInitialTeachers([]); setRollCallOpen(true); }} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
-      : showSettings ? <div className="teacher-app-settings">
-        <section className="my-menu teacher-app-account" aria-label="账号管理">
-          <h2>账号管理</h2>
-          <dl>
-            {currentSchool && <>
-              <dt>当前学校</dt><dd><span>{currentSchool.name}</span><small>{currentSchool.campus} · {currentSchool.role}</small></dd>
-              {'account' in currentSchool && <><dt>工作账号</dt><dd>{currentSchool.account}</dd></>}
-            </>}
-            <dt>手机号</dt><dd>{boundPhone ? `已绑定 ${maskPhone(boundPhone)}` : '尚未绑定'}</dd>
-          </dl>
-          <Button variant={boundPhone ? 'ghost' : 'soft'} block onClick={() => changeStep(boundPhone ? 'unbind-phone' : 'bind-phone')}>
-            {boundPhone ? '解绑手机号' : '去绑定手机号'}
-          </Button>
-          <Button variant="text" block onClick={() => changeStep('phone')}>退出登录</Button>
-        </section>
-      </div> : <>
-        <h1 className="sr-only" ref={headingRef} tabIndex={-1}>我的</h1>
-        <MyPageContent iosDialogs onUnavailableEntry={showUnavailable} app={{ schoolName: currentSchool?.name ?? '', onSettings: () => setSettingsOpen(true), settingsRef }} />
-      </>
-      : <TeacherLogin key={screen} step={step} changeStep={changeStep} headingRef={headingRef} boundPhone={boundPhone} verifiedPhone={verifiedPhone}
-      agreementChecked={agreementChecked} onAgreementChange={setAgreementChecked} onOpenAgreement={showUnavailable}
-      sms={sms} onRequestCode={requestCode} onResendCode={resendCode}
-      schoolChoices={schoolChoices} hasBoundChoices={hasBoundChoices}
-      reservedPhone={demoAccountSchools.some(school => school.id === currentSchool?.id) ? onboardingPhone : ''}
-      currentSchool={currentSchool} onPhoneVerified={phoneVerified} onAccountVerified={accountVerified} onEnterSchool={enterSchool} />}
-    {signedIn && <AiraChat key={session.schoolId} open={airaOpen} onOpenChange={setAiraOpen}
-      onReturnHome={() => { setBusinessDataOpen(false); setWorkbenchView('home'); }} preview={preview} />}
-  </AppPage>;
+  function renderPage() {
+    if (showFollowUp) {
+      return <CustomerPage appShell={{ title: '意向客户', backLabel: '返回首页', onBack: () => setFollowUpOpen(false), preview, defaultScope: 'self' }} />;
+    }
+    if (showApproval) {
+      return <ApprovalPage preview={preview} onBack={() => setApprovalOpen(false)} />;
+    }
+    if (signedIn && rollCallOpen) {
+      return <RollCallPage preview={preview} initialTeachers={rollCallInitialTeachers} onBack={() => setRollCallOpen(false)} onOpenAira={() => setAiraOpen(true)} />;
+    }
+    if (signedIn && scheduleOpen) {
+      return <SchedulePage preview={preview} onBack={() => setScheduleOpen(false)} onOpenAira={() => setAiraOpen(true)} />;
+    }
+    if (signedIn && quickChargeOpen) {
+      return <EnrollmentChargePage appShell={{ title: '快速收费', backLabel: '返回报名收费', onBack: () => setQuickChargeOpen(false), preview }} />;
+    }
+    if (signedIn && ordersOpen) {
+      return <OrderManagementPage preview={preview} backLabel={chargeOpen ? '返回报名收费' : '返回首页'}
+        onBack={() => setOrdersOpen(false)} onOpenAira={() => setAiraOpen(true)} />;
+    }
+    if (signedIn && chargeOpen) {
+      return <ChargeHubPage preview={preview} onBack={() => setChargeOpen(false)} onOpenQuickCharge={() => setQuickChargeOpen(true)} onOpenOrders={() => setOrdersOpen(true)} onOpenAira={() => setAiraOpen(true)} />;
+    }
+
+    return <AppPage title="教师端-app" showNavTitle={!atLogin && step !== 'verify-phone' && step !== 'select-school' && !showMine} preview={preview}
+      previewStatus={step === 'phone' ? <TeacherLoginPreviewStatus /> : undefined}
+      solidNavOnScroll={showWorkbench || showBusinessData}
+      navFadeDistance={showBusinessData ? 160 : undefined}
+      navLeading={showWorkbench ? <button type="button" className="workbench-campus-switch" aria-label={`当前校区：${currentSchool?.name ?? '星禾艺术学校'}`} onClick={showUnavailable}><span>{currentSchool?.name ?? '星禾艺术学校'}</span><Icon name="school-chevron" size="md" /></button> : undefined}
+      navTitle={signedIn ? <>
+        <h1 className={showWorkbench || showBusinessData ? 'sr-only' : 'app-page-title workbench-heading'} ref={headingRef} tabIndex={-1}>{showBusinessData ? '经营数据专区' : showSettings ? '设置' : '工作台'}</h1>
+        {showBusinessData && <BusinessDataTabs id={businessDataId} tab={businessTab} onChange={setBusinessTab} />}
+      </> : undefined}
+      background={background === 'brand' || background === 'transparent' ? background : 'surface'}
+      backIcon={showBusinessData || showSettings || step === 'account' ? 'left' : step === 'phone' || step === 'signed-in' || back === 'none' ? null : back === 'close' ? 'close' : 'left'}
+      backLabel={showBusinessData ? '返回首页' : showSettings ? '返回我的' : step === 'account' ? '返回手机号登录' : undefined}
+      onBack={backToLogin}
+      onRefresh={signedIn && !showSettings && !showBusinessData ? simulateRefresh : undefined}
+      scrollKey={showBusinessData ? 'business-data' : undefined}
+      actions={showWorkbench ? <button type="button" className="app-page-icon-button" aria-label="通知" onClick={showUnavailable}><Icon name="home-notification" size="md" /></button>
+        : params.get('appAction') === 'more' ? <button type="button" className="app-page-icon-button" aria-label="App 更多" onClick={showUnavailable}><Icon name="more" /></button> : undefined}
+      footer={showBusinessData ? <BusinessDataAira onOpen={() => setAiraOpen(true)} />
+        : signedIn && !showSettings ? <WorkbenchNavigation view={workbenchView} onChange={setWorkbenchView} onAira={() => setAiraOpen(true)} /> : undefined}>
+      {step === 'signed-in' ? showBusinessData
+        ? <BusinessData id={businessDataId} tab={businessTab} />
+        : showWorkbench
+        ? <TeacherWorkbench onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenRollCall={() => { setRollCallInitialTeachers([]); setRollCallOpen(true); }} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
+        : showSettings ? <div className="teacher-app-settings">
+          <section className="my-menu teacher-app-account" aria-label="账号管理">
+            <h2>账号管理</h2>
+            <dl>
+              {currentSchool && <>
+                <dt>当前学校</dt><dd><span>{currentSchool.name}</span><small>{currentSchool.campus} · {currentSchool.role}</small></dd>
+                {'account' in currentSchool && <><dt>工作账号</dt><dd>{currentSchool.account}</dd></>}
+              </>}
+              <dt>手机号</dt><dd>{boundPhone ? `已绑定 ${maskPhone(boundPhone)}` : '尚未绑定'}</dd>
+            </dl>
+            <Button variant={boundPhone ? 'ghost' : 'soft'} block onClick={() => changeStep(boundPhone ? 'unbind-phone' : 'bind-phone')}>
+              {boundPhone ? '解绑手机号' : '去绑定手机号'}
+            </Button>
+            <Button variant="text" block onClick={() => changeStep('phone')}>退出登录</Button>
+          </section>
+        </div> : <>
+          <h1 className="sr-only" ref={headingRef} tabIndex={-1}>我的</h1>
+          <MyPageContent iosDialogs onUnavailableEntry={showUnavailable} app={{ schoolName: currentSchool?.name ?? '', onSettings: () => setSettingsOpen(true), settingsRef }} />
+        </>
+        : <TeacherLogin key={screen} step={step} changeStep={changeStep} headingRef={headingRef} boundPhone={boundPhone} verifiedPhone={verifiedPhone}
+        agreementChecked={agreementChecked} onAgreementChange={setAgreementChecked} onOpenAgreement={showUnavailable}
+        sms={sms} onRequestCode={requestCode} onResendCode={resendCode}
+        schoolChoices={schoolChoices} hasBoundChoices={hasBoundChoices}
+        reservedPhone={demoAccountSchools.some(school => school.id === currentSchool?.id) ? onboardingPhone : ''}
+        currentSchool={currentSchool} onPhoneVerified={phoneVerified} onAccountVerified={accountVerified} onEnterSchool={enterSchool} />}
+    </AppPage>;
+  }
+
+  return <>
+    {renderPage()}
+    {signedIn && <AiraChat key={session.schoolId} open={airaOpen} onOpenChange={setAiraOpen} preview={preview} />}
+  </>;
 }

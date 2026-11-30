@@ -73,10 +73,9 @@ function AiraVoiceButton() {
   </Button>;
 }
 
-export function AiraChat({ open, onOpenChange, onReturnHome, preview }: {
+export function AiraChat({ open, onOpenChange, preview }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onReturnHome: () => void;
   preview: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -135,11 +134,6 @@ export function AiraChat({ open, onOpenChange, onReturnHome, preview }: {
     onOpenChange(false);
   }
 
-  function returnHome() {
-    close();
-    onReturnHome();
-  }
-
   function sendDraft() {
     if (responding) return;
     const message = draft.trim();
@@ -177,13 +171,13 @@ export function AiraChat({ open, onOpenChange, onReturnHome, preview }: {
   </div>;
 
   return <BottomSheet open={open} onOpenChange={next => { if (!next) close(); }}
-    onCloseRequest={expanded ? returnHome : undefined}
+    onCloseRequest={expanded ? close : undefined}
     title="AIRA" mode={expanded ? 'editor' : 'selection'} className={expanded ? 'aira-chat aira-chat--expanded' : 'aira-chat'}
     header={expanded ? <header className="aira-chat-header aira-chat-header--page app-page-top" data-background="transparent" data-preview={preview || undefined}>
       {preview && <AppPreviewStatus />}
       <nav className="app-page-nav" aria-label="AIRA 顶部导航">
         <div className="app-page-nav-side">
-          <Button ref={modeButton} variant="ghost" className="app-page-icon-button" iconOnly icon="left" aria-label="返回" onClick={returnHome} />
+          <Button ref={modeButton} variant="ghost" className="app-page-icon-button" iconOnly icon="left" aria-label="返回" onClick={close} />
         </div>
         {brand}
         <div className="app-page-nav-side app-page-nav-actions">

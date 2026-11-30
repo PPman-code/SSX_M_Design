@@ -856,7 +856,7 @@
   border: 0;
   border-left: 3px solid var(--color-border-brand);
   border-radius: 6px;
-  background: var(--color-background-brand-subtlest);
+  background: var(--color-background-brand-subtle);
   color: var(--color-text);
   text-align: left;
   font-size: 11px;
@@ -871,9 +871,11 @@
 }
 
 .schedule-week-lesson strong {
+  overflow: hidden;
   font-size: 11px;
   font-weight: var(--typography-font-weight-medium);
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .schedule-week-lesson span {
@@ -890,22 +892,22 @@
 .schedule-week-lesson[data-tone='tone-ongoing'],
 .schedule-week-lesson[data-tone='tone-b'] {
   border-left-color: var(--color-text-success);
-  background: var(--color-background-success-subtlest);
+  background: var(--color-background-success-subtle);
 }
 
 .schedule-week-lesson[data-tone='tone-c'] {
   border-left-color: var(--color-text-warning);
-  background: var(--color-background-warning-subtlest);
+  background: var(--color-background-warning-subtle);
 }
 
 .schedule-week-lesson[data-tone='tone-d'] {
   border-left-color: var(--color-text-danger);
-  background: var(--color-background-danger-subtlest);
+  background: var(--color-background-danger-subtle);
 }
 
 .schedule-week-lesson[data-tone='tone-e'] {
   border-left-color: var(--color-text-brand);
-  background: var(--color-background-brand-subtlest);
+  background: var(--color-background-brand-subtle);
 }
 
 .schedule-week-status[data-phase='finished'] {

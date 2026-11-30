@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
-import { Icon } from '../../../components/ui/Icon';
 import { Tabs } from '../../../components/ui/Tabs';
 import { AppPage } from './AppPage';
+import { AppSearch } from './AppSearch';
 import './approval-page.css';
 
 type ApprovalTab = 'pending' | 'processed' | 'cc' | 'mine';
@@ -20,14 +20,16 @@ const tabStatusCopy: Record<ApprovalTab, { title: string; description: string }>
   mine: { title: '暂无我的申请', description: '我发起的审批申请将在此展示。' },
 };
 
-export function ApprovalPage({ preview, onBack, onSearch }: { preview: boolean; onBack: () => void; onSearch: () => void }) {
+export function ApprovalPage({ preview, onBack }: { preview: boolean; onBack: () => void }) {
   const id = useId();
   const [tab, setTab] = useState<ApprovalTab>('pending');
   const current = tabStatusCopy[tab];
   const items = approvalTabItems.map(item => ({ ...item, id: `${id}-tab-${item.value}`, panelId: `${id}-panel-${item.value}` }));
 
   return <AppPage title="审批" preview={preview} backIcon="left" backLabel="返回首页" onBack={onBack}
-    actions={<button type="button" className="app-page-icon-button" aria-label="搜索审批" onClick={onSearch}><Icon name="search" /></button>}
+    actions={<AppSearch label="搜索审批" placeholder="搜索审批名称、内容、发起人" preview={preview} iconOnly>
+      {query => query && <p className="app-search-empty" role="status">暂无可搜索的审批记录</p>}
+    </AppSearch>}
     scrollKey={`approval-${tab}`}>
     <div className="approval-tabs-bar">
       <Tabs label="审批分类" items={items} value={tab} onValueChange={setTab} />

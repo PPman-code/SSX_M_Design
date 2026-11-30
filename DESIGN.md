@@ -20,6 +20,7 @@ PC 规范按 2026-10-12 快照继承，不自动跟随 PC 更新；没有在本�
 | 教师端 App 登录模块（临时设计例外） | [教师登录原型](docs/requirements/teacher-app.md#教师登录原型) 与当前设计稿；视觉和操作反馈按本模块设计验收，可局部自定义 |
 | 产品页面文案 | content-guidelines.md。演示数据与测试说明放在工作区配置或交付说明中 |
 | 新页面 | governance.md、page-patterns.md（含 56/48/40 顶部层级与单栏吸顶规则）、component-registry.md |
+| 教师端 App 整页搜索 | [page-patterns.md](design-system/page-patterns.md#教师端-app-整页搜索)、现有 AppSearch 调用点；业务结果和选择草稿由调用页面管理 |
 | 顶部导航 / Search / Tab 组合与底部工具栏 | page-patterns.md 的顶部层级规则、interaction.md、components.md 的 Tabs（内容页签）/TabBar（底部主导航）、相关组件 API 与全部调用点；人员列表另读 list-pages.md |
 | 人员管理列表的新建、审查或统一 | list-pages.md（含已确认规则、候选基线及迁移记录）、两个现有列表样本；涉及抽取再读 component-registry.md / components.md |
 | 列表结尾 / 已加载完毕 | components.md 的 ListEnd；非空且全部加载完成时复用，不替代空状态或加载更多 |

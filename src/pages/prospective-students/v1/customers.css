@@ -85,10 +85,16 @@
 .prospect-edit-cells { margin-inline: -16px; }
 .prospect-edit-hint { font-size: 12px; color: var(--color-text-subtlest); padding-block: 12px; }
 .prospect-error { color: var(--color-text-danger); font-size: 12px; }
-.prospect-filter-group { padding: 16px; border-bottom: 6px solid var(--color-background-page); }
-.prospect-filter-group h3 { color: var(--color-text-subtlest); font-size: var(--typography-font-size-caption); font-weight: 400; margin-bottom: 12px; }
-.prospect-filter-group .sheet-choice-section { margin-block: 16px; }
-.prospect-filter-group .sheet-choice-section h3 { font-size: var(--typography-font-size-secondary); font-weight: var(--typography-font-weight-regular); color: var(--color-text); }
+.prospect-app-filter > .sheet-content { padding: 12px 16px 16px; }
+.prospect-filter-drawer { display: grid; gap: 12px; padding-bottom: 16px; }
+.prospect-filter-group { padding: 12px 16px 14px; border: 1px solid var(--color-border-lighter); border-radius: 12px; background: var(--color-background-surface); overflow: hidden; }
+.prospect-filter-group:has(> :is(.prospect-ownership-cells, .prospect-date-cells):last-child) { padding-bottom: 0; }
+.prospect-filter-group .cell-group { border-top: 0; border-bottom: 0; }
+.prospect-filter-group > h3 { margin: 0 0 8px; font-size: var(--typography-font-size-caption); line-height: 18px; font-weight: var(--typography-font-weight-medium); color: var(--color-text-subtle); }
+.prospect-filter-group .sheet-choice-section { margin-block: 14px; }
+.prospect-filter-group .sheet-choice-section:last-child { margin-bottom: 0; }
+.prospect-filter-group .base-cell-label,
+.prospect-filter-group .sheet-choice-section h3 { font-size: var(--typography-font-size-regular); line-height: var(--typography-line-height-regular); font-weight: var(--typography-font-weight-regular); color: var(--color-text); }
 .prospect-filter-group .sheet-choice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .prospect-page.with-preview-chrome:not(:has(.preview-history)) .prospect-footer { padding-bottom: max(34px, env(safe-area-inset-bottom)); }
@@ -127,7 +133,6 @@
 .prospect-custom-input .ssx-input-label { font-size: var(--typography-font-size-body); }
 .prospect-filter-select-row { margin-inline: -16px; }
 .prospect-scope-choice .sheet-choice-section { margin-top: 0; }
-.prospect-scope-choice .sheet-choice-section h3 { color: var(--color-text-subtlest); font-size: var(--typography-font-size-body); }
 /* Custom filter inputs follow the existing filled filter fields. */
 .prospect-custom-input .ssx-input-label { padding-left: 0; }
 .prospect-custom-input .ssx-input-body { height: 44px; padding-inline: 8px; background: var(--color-background-neutral-subtle); border-color: var(--color-border-lighter); }

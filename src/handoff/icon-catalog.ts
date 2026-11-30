@@ -22,6 +22,7 @@ const archivedSvgPaths = new Set([
   'pages/teacher-app/v1/home/course-finished.svg',
   'pages/teacher-app/v1/home/course-ongoing.svg',
   'pages/teacher-app/v1/home/course-upcoming.svg',
+  'preview/wechat/more.svg',
 ]);
 
 const listFilterPath = 'icons/selection/filter.svg';

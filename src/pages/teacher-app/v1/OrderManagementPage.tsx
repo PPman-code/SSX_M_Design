@@ -4,7 +4,7 @@ import { Button } from '../../../components/ui/Button';
 import { Icon } from '../../../components/ui/Icon';
 import { ListEnd } from '../../../components/ui/ListEnd';
 import { PopoverMenu } from '../../../components/ui/PopoverMenu';
-import { Search } from '../../../components/ui/Search';
+import { AppSearch } from './AppSearch';
 import { SheetActions, SheetSelectionList } from '../../../components/ui/SheetContent';
 import { Tabs } from '../../../components/ui/Tabs';
 import { Tag, type TagTone } from '../../../components/ui/Tag';
@@ -60,7 +60,7 @@ function OrderCard({ order, onAction }: { order: DemoOrder; onAction: (action: O
       <span>制单人：{maker}</span>
       <div className="order-card-actions">
         {order.status === 'unpaid' && <PopoverMenu label="订单操作"
-          trigger={<Button variant="outline" iconOnly icon="more" aria-label={`${order.student}的更多订单操作`} />}
+          trigger={<Button variant="soft" iconOnly icon="more" aria-label={`${order.student}的更多订单操作`} />}
           actions={[{ key: 'details', label: '查看订单', icon: 'bill-line', onSelect: () => onAction('details') }]} />}
         {order.status === 'paid' && <Button variant="soft" onClick={() => onAction('contract')}>{order.hasContract ? '查看合同' : '生成合同'}</Button>}
         {canCollect(order) && <Button onClick={() => onAction('payment')}>去收款</Button>}
@@ -84,16 +84,13 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
   const [tab, setTab] = useState<OrderTab>('all');
   const [campus, setCampus] = useState('all');
   const [campusOpen, setCampusOpen] = useState(false);
-  const [query, setQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState('all');
   const [draftPayment, setDraftPayment] = useState('all');
   const [filterOpen, setFilterOpen] = useState(false);
-  const [detail, setDetail] = useState<{ action: OrderAction; number: string } | null>(null);
+  const [detail, setDetail] = useState<{ action: OrderAction; number: string; fromSearch: boolean } | null>(null);
 
-  const keyword = query.trim().toUpperCase();
   const matches = orders.filter(order =>
     (campus === 'all' || campus === order.campus) &&
-    (!keyword || [order.student, order.studentNumber, order.phone].some(value => value.includes(keyword))) &&
     (paymentFilter === 'all' || (paymentFilter === 'outstanding' ? canCollect(order) : order.status === 'paid' && order.due === order.received)));
   const visibleOrders = tab === 'all' ? matches : matches.filter(order => order.status === tab);
   const selectedOrder = detail ? orders.find(order => order.number === detail.number) : undefined;
@@ -104,11 +101,11 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
     setCampusOpen(false);
   }
 
-  function showOrderAction(order: DemoOrder, action: OrderAction) {
+  function showOrderAction(order: DemoOrder, action: OrderAction, fromSearch: boolean) {
     if (action === 'contract' && !order.hasContract) {
       setOrders(current => current.map(item => item.number === order.number ? { ...item, hasContract: true } : item));
     }
-    setDetail({ action, number: order.number });
+    setDetail({ action, number: order.number, fromSearch });
   }
 
   function collectPayment(order: DemoOrder) {
@@ -118,13 +115,33 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
   }
 
   function resetList() {
-    setQuery('');
     setCampus('all');
     setPaymentFilter('all');
     setTab('all');
   }
 
   const detailTitle = detail?.action === 'payment' ? '订单收款' : detail?.action === 'contract' ? '合同预览' : '订单详情';
+
+  function renderOrderCards(items: DemoOrder[], fromSearch = false) {
+    return <>
+      <ul className="order-cards">
+        {items.map(order => <li key={order.number}><OrderCard order={order} onAction={action => showOrderAction(order, action, fromSearch)} /></li>)}
+      </ul>
+      <ListEnd />
+    </>;
+  }
+
+  const orderDetail = <BottomSheet open={!!selectedOrder} onOpenChange={open => { if (!open) setDetail(null); }} title={detailTitle}
+      description={detail?.action === 'payment' ? '模拟收款，仅更新当前页面的演示订单。' : detail?.action === 'contract' ? '订单合同示例' : undefined}
+      footer={selectedOrder && detail?.action === 'payment' ? <SheetActions primary={{ label: '确认模拟收款', onClick: () => collectPayment(selectedOrder) }} /> : undefined}>
+      {selectedOrder && <dl className="order-detail">
+        <div><dt>订单编号</dt><dd>{selectedOrder.number}</dd></div>
+        <div><dt>学员</dt><dd>{selectedOrder.student} ({selectedOrder.studentNumber})</dd></div>
+        <div><dt>购买项目</dt><dd>{selectedOrder.products.join('、')}</dd></div>
+        <div><dt>{detail?.action === 'payment' ? '本次收款' : '应收金额'}</dt>
+          <dd>{currency.format(detail?.action === 'payment' ? selectedOrder.due - selectedOrder.received : selectedOrder.due)}</dd></div>
+      </dl>}
+    </BottomSheet>;
 
   return <AppPage title="订单管理" preview={preview} backLabel={backLabel} onBack={onBack}
     className="order-management" scrollKey="order-management"
@@ -141,12 +158,21 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
     </button>}
     footer={<BusinessDataAira onOpen={onOpenAira} />}>
     <div ref={controls} className="order-controls">
-      <Search label="搜索学员订单" placeholder="搜索姓名/学号/手机号" value={query} onValueChange={setQuery}
+      <AppSearch label="搜索学员订单" placeholder="搜索姓名/学号/手机号" preview={preview === true}
         actions={<button ref={filterButton} type="button" className="icon-button touch-target order-filter-button"
           aria-label="筛选订单" aria-haspopup="dialog" aria-expanded={filterOpen} data-active={paymentFilter !== 'all' || undefined}
           onClick={() => { setDraftPayment(paymentFilter); setFilterOpen(true); }}>
           <Icon name="list-filter" size="base" />
-        </button>} />
+        </button>}>
+        {query => {
+          const keyword = query.toUpperCase();
+          const results = visibleOrders.filter(order => [order.student, order.studentNumber, order.phone].some(value => value.includes(keyword)));
+          return <>
+            {query && (results.length > 0 ? <div className="order-list">{renderOrderCards(results, true)}</div> : <p className="app-search-empty" role="status">暂无匹配的订单</p>)}
+            {detail?.fromSearch && orderDetail}
+          </>;
+        }}
+      </AppSearch>
       <Tabs label="订单状态" value={tab} onValueChange={value => {
         setTab(value);
         controls.current?.parentElement?.scrollTo({ top: 0 });
@@ -159,12 +185,7 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
     </div>
     {statusTabs.map(value => <section key={value} id={`${id}-panel-${value}`} role="tabpanel" aria-labelledby={`${id}-tab-${value}`} hidden={value !== tab}>
       {value === tab && <div className="order-list">
-        {visibleOrders.length > 0 ? <>
-          <ul className="order-cards">
-            {visibleOrders.map(order => <li key={order.number}><OrderCard order={order} onAction={action => showOrderAction(order, action)} /></li>)}
-          </ul>
-          <ListEnd />
-        </> : <div className="order-empty">
+        {visibleOrders.length > 0 ? renderOrderCards(visibleOrders) : <div className="order-empty">
           <p>暂无符合条件的订单</p>
           <Button variant="soft" onClick={resetList}>重置筛选</Button>
         </div>}
@@ -179,16 +200,6 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
         primary={{ label: '确定', onClick: () => { setPaymentFilter(draftPayment); setFilterOpen(false); } }} />}>
       <SheetSelectionList label="收款情况" options={paymentOptions} value={draftPayment} onChange={setDraftPayment} />
     </BottomSheet>
-    <BottomSheet open={!!selectedOrder} onOpenChange={open => { if (!open) setDetail(null); }} title={detailTitle}
-      description={detail?.action === 'payment' ? '模拟收款，仅更新当前页面的演示订单。' : detail?.action === 'contract' ? '订单合同示例' : undefined}
-      footer={selectedOrder && detail?.action === 'payment' ? <SheetActions primary={{ label: '确认模拟收款', onClick: () => collectPayment(selectedOrder) }} /> : undefined}>
-      {selectedOrder && <dl className="order-detail">
-        <div><dt>订单编号</dt><dd>{selectedOrder.number}</dd></div>
-        <div><dt>学员</dt><dd>{selectedOrder.student} ({selectedOrder.studentNumber})</dd></div>
-        <div><dt>购买项目</dt><dd>{selectedOrder.products.join('、')}</dd></div>
-        <div><dt>{detail?.action === 'payment' ? '本次收款' : '应收金额'}</dt>
-          <dd>{currency.format(detail?.action === 'payment' ? selectedOrder.due - selectedOrder.received : selectedOrder.due)}</dd></div>
-      </dl>}
-    </BottomSheet>
+    {!detail?.fromSearch && orderDetail}
   </AppPage>;
 }
