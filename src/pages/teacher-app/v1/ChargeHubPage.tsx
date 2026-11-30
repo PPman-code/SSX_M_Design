@@ -19,7 +19,7 @@ export function ChargeHubPage({ preview, onBack, onOpenQuickCharge, onOpenOrders
   const helpRef = useRef<HTMLButtonElement>(null);
 
   function showPending(label: string) {
-    showToast({ message: `${label}功能请在现有业务系统中办理` });
+    showToast({ message: `${label}暂未接入` });
   }
 
   return <AppPage title="报名收费" className="charge-hub-page" preview={preview} backIcon="left" backLabel="返回首页" onBack={onBack}

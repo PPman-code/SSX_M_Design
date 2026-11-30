@@ -843,7 +843,7 @@ export function SchedulePage({
             type="button"
             className="app-page-icon-button"
             aria-label="快速排课"
-            onClick={() => showToast({ message: '快速排课请在现有业务系统中办理' })}
+            onClick={() => showToast({ message: '快速排课暂未接入' })}
           >
             <Icon name="plus-circle" />
           </button>
@@ -1131,7 +1131,7 @@ export function SchedulePage({
                 type="button"
                 className="schedule-day-add-btn"
                 aria-label="添加排课"
-                onClick={() => showToast({ message: '快速排课请在现有业务系统中办理' })}
+                onClick={() => showToast({ message: '快速排课暂未接入' })}
               >
                 <Icon name="plus-circle" size="base" />
               </button>
@@ -1344,7 +1344,7 @@ export function SchedulePage({
                               key: 'info',
                               label: '查看信息',
                               icon: scope === 'teacher' ? 'user' : 'home',
-                              onSelect: () => showToast({ message: `${shortResourceName}信息查看暂未接入` }),
+                              onSelect: () => showToast({ message: '查看信息暂未接入' }),
                             },
                             {
                               key: 'remove',

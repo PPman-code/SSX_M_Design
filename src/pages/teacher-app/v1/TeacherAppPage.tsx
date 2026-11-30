@@ -226,7 +226,7 @@ export function TeacherAppPage() {
   const back = params.get('appBack');
   const preview = params.get('chrome') === 'app';
   function showUnavailable() {
-    toast.showToast({ message: '未接入' });
+    toast.showToast({ message: '功能暂未接入' });
   }
 
   function setFollowUpOpen(open: boolean) {

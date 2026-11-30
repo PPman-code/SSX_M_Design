@@ -60,10 +60,10 @@ function OrderCard({ order, onAction }: { order: DemoOrder; onAction: (action: O
       <span>制单人：{maker}</span>
       <div className="order-card-actions">
         {order.status === 'unpaid' && <PopoverMenu label="订单操作"
-          trigger={<Button variant="soft" iconOnly icon="more" aria-label={`${order.student}的更多订单操作`} />}
+          trigger={<Button variant="soft" size="sm" iconOnly icon="more" aria-label={`${order.student}的更多订单操作`} />}
           actions={[{ key: 'details', label: '查看订单', icon: 'bill-line', onSelect: () => onAction('details') }]} />}
-        {order.status === 'paid' && <Button variant="soft" onClick={() => onAction('contract')}>{order.hasContract ? '查看合同' : '生成合同'}</Button>}
-        {canCollect(order) && <Button onClick={() => onAction('payment')}>去收款</Button>}
+        {order.status === 'paid' && <Button variant="soft" size="sm" onClick={() => onAction('contract')}>{order.hasContract ? '查看合同' : '生成合同'}</Button>}
+        {canCollect(order) && <Button size="sm" onClick={() => onAction('payment')}>去收款</Button>}
       </div>
     </div>
   </article>;
@@ -153,7 +153,7 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
       </Button>
     </>}
     actions={<button type="button" className="app-page-icon-button" aria-label="学员收费"
-      onClick={() => showToast({ message: '学员收费功能请在现有业务系统中办理' })}>
+      onClick={() => showToast({ message: '学员收费暂未接入' })}>
       <Icon name="student-charge" />
     </button>}
     footer={<BusinessDataAira onOpen={onOpenAira} />}>

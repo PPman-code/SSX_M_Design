@@ -593,8 +593,8 @@
 }
 
 .schedule-action-btn {
-  min-height: 30px;
-  height: 30px;
+  min-height: 36px;
+  height: 36px;
   padding: 0 12px;
   border-radius: 6px;
   font-size: var(--typography-font-size-caption);

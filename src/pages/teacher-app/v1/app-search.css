@@ -55,6 +55,13 @@
   margin: 0;
 }
 
+.app-search-header .search-actions .button {
+  min-width: auto;
+  padding-inline: 4px;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-secondary);
+}
+
 .app-search-page > .sheet-content {
   padding: 0 0 max(16px, var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
 }

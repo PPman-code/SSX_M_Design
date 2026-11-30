@@ -67,14 +67,19 @@ html:has(.app-page--preview) {
 /* Real App viewport: the header owns the status safe area, so its scroll
    surface covers the status bar too. Preview continues to draw its own bars. */
 html:has(.app-page:not(.app-page--preview)),
+html:has(.app-page:not(.app-page--preview)),
 body:has(.app-page:not(.app-page--preview)) {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
   background: var(--color-background-page);
 }
-#root:has(.app-page:not(.app-page--preview)),
-.product-page.app-page:not(.app-page--preview) { height: 100%; }
+#root:has(.app-page:not(.app-page--preview)) { height: 100%; }
+.product-page.app-page:not(.app-page--preview) {
+  position: fixed;
+  inset: 0;
+  height: auto;
+}
 .product-page.app-page { padding-top: 0; }
 .app-page-top { padding-top: var(--app-top-safe-area, env(safe-area-inset-top)); }
 .app-page--preview > .app-page-top { padding-top: 0; }

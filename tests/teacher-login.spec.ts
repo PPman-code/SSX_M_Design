@@ -225,7 +225,7 @@ test('unavailable App entries share the same toast without selecting the attenda
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date(2026, 10, 24, 10, 45));
   await page.goto(`${route}&chrome=app&payment=enabled`);
-  const toast = page.locator('.toast[data-type="text"]').getByText('未接入', { exact: true });
+  const toast = page.locator('.toast[data-type="text"]').getByText('功能暂未接入', { exact: true });
   const agreement = page.getByRole('button', { name: '《服务协议》', exact: true });
   await agreement.click();
   await expect(toast).toBeVisible();

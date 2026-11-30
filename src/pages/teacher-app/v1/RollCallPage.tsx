@@ -156,7 +156,7 @@ export function RollCallPage({ preview, initialTeachers = [], backLabel = '返�
     scrollKey="roll-call"
     actions={<>
       <button type="button" className="app-page-icon-button" aria-label="快速排课"
-        onClick={() => showToast({ message: '快速排课请在现有业务系统中办理' })}>
+        onClick={() => showToast({ message: '快速排课暂未接入' })}>
         <Icon name="plus-circle" />
       </button>
       <button ref={filterButtonRef} type="button" className="app-page-icon-button roll-call-filter-btn"
@@ -235,11 +235,11 @@ export function RollCallPage({ preview, initialTeachers = [], backLabel = '返�
                   </div>
                   <div className="roll-call-card-actions">
                     <button type="button" className="icon-button touch-target roll-call-qr-btn" aria-label={`${course.title} 点名二维码`}
-                      onClick={() => showToast({ message: `${course.title} 点名二维码暂未接入` })}>
+                      onClick={() => showToast({ message: '点名二维码暂未接入' })}>
                       <Icon name="qrcode" size="md" />
                     </button>
                     <Button variant="soft" size="sm" className="roll-call-action-btn"
-                      onClick={() => showToast({ message: `${course.title} 点名流程暂未接入` })}>
+                      onClick={() => showToast({ message: '点名暂未接入' })}>
                       点名
                     </Button>
                   </div>

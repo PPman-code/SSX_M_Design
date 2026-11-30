@@ -157,7 +157,7 @@ test('teacher App order management uses navigation controls and filters demo ord
   await expect(orders.getByRole('tab', { name: '全部 (15)' })).toHaveAttribute('aria-selected', 'true');
   await expect(orders.getByRole('tab', { name: '已付款 (10)' })).toBeVisible();
   await nav.getByRole('button', { name: '学员收费', exact: true }).click();
-  await expect(page.getByText('学员收费功能请在现有业务系统中办理', { exact: true })).toBeVisible();
+  await expect(page.getByText('学员收费暂未接入', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '学员收费', exact: true })).toHaveCount(1);
   const searchRow = orders.getByRole('search', { name: '搜索学员订单区域' });
   const searchEntry = searchRow.getByRole('button', { name: '搜索学员订单', exact: true });
