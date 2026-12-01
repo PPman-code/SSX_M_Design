@@ -513,16 +513,18 @@ test('single specification class includes all goods without separate prices and 
     await expect(good).toHaveAccessibleDescription(reason);
   }
   const folder = goods.getByRole('button', { name: '合唱谱夹', exact: true });
+  const chooseSeat = specs.getByRole('button', { name: '选座位', exact: true });
   const toast = page.locator('.toast-message');
   await folder.click();
   await expect(toast).toHaveText('已包含，不可取消');
   await expect(goods.getByRole('button', { pressed: true })).toHaveCount(3);
   await specs.getByRole('button', { name: '确定', exact: true }).click();
   await expect(toast).toHaveText('请选择座位');
+  await expect(chooseSeat).toBeFocused();
   await folder.press('Space');
   await expect(toast).toHaveText('已包含，不可取消');
   await expect(goods.getByRole('button', { pressed: true })).toHaveCount(3);
-  await specs.locator('.parent-class-seat-entry button').click();
+  await chooseSeat.click();
   await expect(seats).toContainText('星光校区·202合唱教室');
   await seats.getByRole('button', { name: '1排2座', exact: true }).click();
   await seats.getByRole('button', { name: '确定', exact: true }).click();
