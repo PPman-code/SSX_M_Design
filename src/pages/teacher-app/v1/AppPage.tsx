@@ -14,10 +14,10 @@ export function AppPreviewStatus() {
 }
 
 /** Candidate shell. Navigation geometry awaits the App component design. */
-export function AppPage({ title, navTitle, navLeading, solidNavOnScroll = false, navFadeDistance, showNavTitle = true, preview = false, previewStatus, background = 'surface', backIcon = 'left', backLabel = 'App 返回', onBack, actions, footer, onRefresh, scrollKey, className, children }: {
+export function AppPage({ title, navTitle, navLeading, headerExtra, solidNavOnScroll = false, navFadeDistance, showNavTitle = true, preview = false, previewStatus, background = 'surface', backIcon = 'left', backLabel = 'App 返回', onBack, actions, footer, onRefresh, scrollKey, className, children }: {
   title: string; preview?: boolean; background?: 'surface' | 'brand' | 'transparent';
   previewStatus?: ReactNode;
-  showNavTitle?: boolean; navTitle?: ReactNode; navLeading?: ReactNode; solidNavOnScroll?: boolean;
+  showNavTitle?: boolean; navTitle?: ReactNode; navLeading?: ReactNode; headerExtra?: ReactNode; solidNavOnScroll?: boolean;
   navFadeDistance?: number;
   backIcon?: IconName | null; backLabel?: string; onBack: () => void; actions?: ReactNode; footer?: ReactNode; children: ReactNode;
   onRefresh?: (signal: AbortSignal) => Promise<void>;
@@ -40,6 +40,7 @@ export function AppPage({ title, navTitle, navLeading, solidNavOnScroll = false,
         {showNavTitle ? (navTitle ?? <strong className="app-page-title">{title}</strong>) : <span aria-hidden="true" />}
         <div className="app-page-nav-side app-page-nav-actions">{actions}</div>
       </nav>}
+      {headerExtra}
     </header>
     <main ref={scrollRef} className="product-scroll" aria-label={title} onScroll={event => {
       const offset = Math.max(0, event.currentTarget.scrollTop);

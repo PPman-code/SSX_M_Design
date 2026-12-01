@@ -24,6 +24,7 @@ PC 规范按 2026-10-12 快照继承，不自动跟随 PC 更新；没有在本�
 | 顶部导航 / Search / Tab 组合与底部工具栏 | page-patterns.md 的顶部层级规则、interaction.md、components.md 的 Tabs（内容页签）/TabBar（底部主导航）、相关组件 API 与全部调用点；人员列表另读 list-pages.md |
 | 人员管理列表的新建、审查或统一 | list-pages.md（含已确认规则、候选基线及迁移记录）、两个现有列表样本；涉及抽取再读 component-registry.md / components.md |
 | 列表结尾 / 已加载完毕 | components.md 的 ListEnd；非空且全部加载完成时复用，不替代空状态或加载更多 |
+| 页面空状态插画 | components.md 的空状态插画；保留各页面的提示文字与操作 |
 | 加载 / 下拉刷新 | components.md 的 Loading / PullToRefresh、interaction.md、page-patterns.md、实际滚动容器及全部 MobilePage 调用点；先明确模拟回调或真实请求 |
 | 上拉层 / 多层编辑 / 选择与编辑混合 | sheet-interactions.md（含整页表单一级选择右上关闭、编辑底部弹层子选择左上返回、独立选择取消用语）（已确认执行基线、积分流程与待迁移分开）、interaction.md、components.md 的 BottomSheet（含标题下说明间距） |
 | 不可更改选项的反馈 | interaction.md 的不可更改项反馈、实际业务限制及相关组件 API |

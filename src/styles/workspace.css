@@ -174,8 +174,8 @@
 @media (max-width: 1000px) { .page-config-panel { order: -1; position: static; flex: auto; width: 100%; max-height: none; } }
 @media (max-width: 700px) { .workspace { flex-direction: column; } .sidebar { display: flex; position: static; width: 100%; flex-basis: auto; height: auto; padding: 16px; border-right: 0; border-bottom: 1px solid var(--color-border-lighter); } .sidebar-group-label { margin-top: 16px; } .sidebar nav { display: flex; flex-wrap: wrap; gap: 8px; } .sidebar-bottom { margin-top: 12px; padding: 0; } .sidebar-bottom > .button { width: auto; } .sidebar-footer { display: none; } .config-group { margin-top: 16px; } .preview-links { gap: 8px; } }
 
-.config-page-version { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; color: var(--color-text-subtlest); font-size: 11px; }
-.config-page-version select { min-height: 44px; padding: 0 8px; border: 1px solid var(--color-border-lighter); border-radius: 8px; color: var(--color-text); background: var(--color-background-surface); font: inherit; font-size: 13px; }
+.config-page-version { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; color: var(--color-text-subtlest); font-size: 12px; }
+.config-page-version select { min-height: 24px; padding: 0; border: 0; color: var(--color-text-subtlest); background: transparent; font: inherit; font-size: 12px; cursor: pointer; }
 
 .config-toggles { margin-top: 16px; }
 .config-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-size: 14px; color: var(--color-text); }

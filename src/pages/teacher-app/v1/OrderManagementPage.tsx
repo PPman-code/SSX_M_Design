@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Icon } from '../../../components/ui/Icon';
@@ -168,7 +169,7 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
           const keyword = query.toUpperCase();
           const results = visibleOrders.filter(order => [order.student, order.studentNumber, order.phone].some(value => value.includes(keyword)));
           return <>
-            {query && (results.length > 0 ? <div className="order-list">{renderOrderCards(results, true)}</div> : <p className="app-search-empty" role="status">暂无匹配的订单</p>)}
+            {query && (results.length > 0 ? <div className="order-list">{renderOrderCards(results, true)}</div> : <div className="app-search-empty" role="status"><EmptyStateIllustration />暂无匹配的订单</div>)}
             {detail?.fromSearch && orderDetail}
           </>;
         }}
@@ -186,6 +187,7 @@ export function OrderManagementPage({ preview, backLabel, onBack, onOpenAira }: 
     {statusTabs.map(value => <section key={value} id={`${id}-panel-${value}`} role="tabpanel" aria-labelledby={`${id}-tab-${value}`} hidden={value !== tab}>
       {value === tab && <div className="order-list">
         {visibleOrders.length > 0 ? renderOrderCards(visibleOrders) : <div className="order-empty">
+          <EmptyStateIllustration />
           <p>暂无符合条件的订单</p>
           <Button variant="soft" onClick={resetList}>重置筛选</Button>
         </div>}

@@ -1,5 +1,8 @@
 export const localGlyphs = {
   'schedule-palette': { path: 'teacher-app/schedule-palette.svg', size: 20, mode: 'mask' },
+  'tab-home': { path: 'teacher-app/tab-home-v2.svg', size: 24, mode: 'mask' },
+  'tab-features': { path: 'teacher-app/tab-features-v2.svg', size: 24, mode: 'mask' },
+  'tab-mine': { path: 'teacher-app/tab-mine-v2.svg', size: 24, mode: 'mask' },
   'charge-hub-student': { path: 'teacher-app/charge-hub-student.svg', size: 32, mode: 'mask' },
   'charge-hub-quick': { path: 'teacher-app/charge-hub-quick.svg', size: 32, mode: 'mask' },
   'charge-hub-collection': { path: 'teacher-app/charge-hub-collection.svg', size: 32, mode: 'mask' },

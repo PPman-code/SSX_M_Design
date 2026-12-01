@@ -39,10 +39,10 @@ export function App() {
       }
       if (event.data?.type !== 'ssx-preview-config') return;
       const { key, value } = event.data;
-      if (!['payment', 'classMultiple', 'remainingSeats', 'prefillSpecs', 'workbenchReport'].includes(key)) return;
-      const configRoute = key === 'workbenchReport' ? '/pages/teacher-app/v1' : '/pages/parent-course-detail/v1';
+      if (!['payment', 'classMultiple', 'remainingSeats', 'prefillSpecs', 'workbenchReport', 'workbenchVersion'].includes(key)) return;
+      const configRoute = key === 'workbenchReport' || key === 'workbenchVersion' ? '/pages/teacher-app/v1' : '/pages/parent-course-detail/v1';
       if (key !== 'payment' && location.pathname !== configRoute) return;
-      const configValue = key === 'remainingSeats' || key === 'workbenchReport' ? 'hidden' : 'enabled';
+      const configValue = key === 'workbenchVersion' ? 'v1' : key === 'remainingSeats' || key === 'workbenchReport' ? 'hidden' : 'enabled';
       if (value !== '' && value !== configValue) return;
       setParams((previous) => {
         const next = new URLSearchParams(previous);

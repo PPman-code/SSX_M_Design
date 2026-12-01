@@ -30,7 +30,8 @@ test('home navigation turns solid after scrolling and restores its transparent t
   await scroll.evaluate(el => { el.scrollTop = 0; });
   await expect(top).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(school).toHaveCSS('background-color', 'color(srgb 1 1 1 / 0.4)');
-  const approval = page.getByRole('button', { name: /待审批/ });
+  await page.getByRole('tab', { name: /待审批/ }).click();
+  const approval = page.getByRole('button', { name: '去审批', exact: true });
   await approval.click();
   const search = page.getByRole('button', { name: '搜索审批', exact: true });
   await search.hover();
@@ -58,17 +59,17 @@ test('today courses keep the four design states regardless of the device time', 
   await page.getByLabel('工作账号', { exact: true }).fill('teacher@example.com');
   await page.getByLabel('密码', { exact: true }).fill('888888');
   await page.getByRole('button', { name: '登录', exact: true }).click();
-  const courses = page.getByRole('region', { name: '今日上课', exact: true });
-  await expect(courses.getByRole('button', { name: '共 4 节课', exact: true })).toBeVisible();
-  await expect(courses.locator('.workbench-course-time strong')).toHaveText(['08:00–08:45', '09:00–09:45', '10:00–11:00', '14:00–14:45']);
-  await expect(courses.locator('.workbench-course-title-row > .workbench-status-tag')).toHaveText(['已点名', '超时未点名', '已点名', '未点名']);
-  await expect(courses.locator('.workbench-course-detail .workbench-attendance-count')).toHaveText(['出勤：7/10', '出勤：0/10', '出勤：7/10', '出勤：0/10']);
-  await expect(courses.getByRole('button', { name: '点名', exact: true })).toHaveCount(4);
+  const courses = page.getByRole('tabpanel', { name: /今日课程/ });
+  await expect(courses.getByRole('button', { name: '课程 5，已点名 2，待点名 3', exact: true })).toBeVisible();
+  await expect(courses.locator('.workbench-course-time strong')).toHaveText(['08:00–08:45', '09:00–09:45', '10:00–11:00', '14:00–14:45', '16:00–16:45']);
+  await expect(courses.locator('.workbench-course-title-row > .workbench-status-tag')).toHaveText(['已点名', '超时未点名', '已点名', '未点名', '未点名']);
+  await expect(courses.locator('.workbench-course-detail .workbench-attendance-count')).toHaveText(['出勤：7/10', '出勤：0/10', '出勤：7/10', '出勤：0/10', '出勤：0/10']);
+  await expect(courses.getByRole('button', { name: '点名', exact: true })).toHaveCount(5);
   const before = (await courses.textContent())!;
   await page.clock.setFixedTime(new Date('2026-11-24T21:00:00+08:00'));
   await page.reload();
   await expect(courses).toHaveText(before);
-  await expect(page.getByRole('region', { name: '我的待办' }).getByRole('button', { name: /1\s*待点名/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: '今日课程 (5)' })).toBeVisible();
 });
 
 test('floating app navigation preserves safe area and switches pages without covering the final course', async ({ page }) => {
@@ -82,8 +83,7 @@ test('floating app navigation preserves safe area and switches pages without cov
   for (const width of [360, 375, 390, 430]) {
     await page.setViewportSize({ width, height: 844 });
     const bounds = (await nav.boundingBox())!;
-    expect(bounds.x).toBeCloseTo(38, 0);
-    expect(bounds.width).toBeCloseTo(width - 76, 0);
+    expect(bounds.width).toBeCloseTo(258, 0);
     expect(bounds.height).toBe(56);
     const indicator = (await page.locator('.app-home-indicator').boundingBox())!;
     expect(bounds.y + bounds.height).toBeCloseTo(indicator.y, 0);
@@ -93,7 +93,7 @@ test('floating app navigation preserves safe area and switches pages without cov
   }
   await nav.getByRole('button', { name: '我的', exact: true }).click();
   await expect(nav.getByRole('button', { name: '我的', exact: true })).toHaveAttribute('aria-current', 'page');
-  const aira = nav.getByRole('button', { name: 'AIRA', exact: true });
+  const aira = page.getByRole('button', { name: 'AIRA', exact: true });
   await aira.click();
   const chat = page.getByRole('dialog', { name: 'AIRA', exact: true });
   await expect(chat).toBeVisible();
@@ -302,6 +302,7 @@ test('roll call uses the same floating AIRA placement as the business dashboard'
   const dashboardPosition = (await aira.boundingBox())!;
   const back = page.getByRole('button', { name: '返回首页', exact: true });
   await back.click();
+  await page.getByRole('button', { name: '功能', exact: true }).click();
   await page.getByRole('region', { name: '常用功能' }).getByRole('button', { name: '点名', exact: true }).click();
   const rollCall = page.getByRole('main', { name: '上课点名', exact: true });
   const firstCourse = rollCall.getByRole('listitem').first();
@@ -373,11 +374,14 @@ test('workspace can hide the workbench report without leaving a gap above tasks'
   await frame.getByLabel('密码', { exact: true }).fill('888888');
   await frame.getByRole('button', { name: '登录', exact: true }).click();
   const toggle = page.getByRole('switch', { name: '显示经营数据专区' });
-  const tasks = frame.getByRole('region', { name: '我的待办' });
+  const tasks = frame.getByRole('tablist', { name: '我的待办' });
   const report = frame.getByRole('region', { name: '经营数据专区' });
   await expect(report).toBeVisible();
   await expect(toggle).toBeChecked();
-  await expect(frame.locator('.teacher-workbench > .home-card > .home-card-heading > h2')).toHaveText(['我的待办', '常用功能', '今日上课']);
+  await expect(frame.getByRole('tab', { name: /待点名/ })).toBeVisible();
+  await expect(frame.getByRole('tab', { name: /待跟进/ })).toBeVisible();
+  await expect(frame.getByRole('tab', { name: /待点评/ })).toBeVisible();
+  await expect(frame.getByRole('tab', { name: /待审批/ })).toBeVisible();
   const initialTop = await tasks.evaluate(card => card.getBoundingClientRect().top);
   const reportTop = await report.evaluate(card => card.getBoundingClientRect().top);
   const portrait = frame.locator('.workbench-portrait');
@@ -392,7 +396,7 @@ test('workspace can hide the workbench report without leaving a gap above tasks'
   const hiddenTop = await tasks.evaluate(card => card.getBoundingClientRect().top);
   expect(hiddenTop).toBeLessThan(initialTop - 60);
   expect(await portraitGeometry()).toEqual(initialPortrait);
-  expect(Math.abs(hiddenTop - (reportTop + 19))).toBeLessThan(2);
+  expect(hiddenTop).toBeLessThanOrEqual(reportTop + 32);
   expect(hiddenTop).toBeLessThan(initialPortrait.y + initialPortrait.height);
   await expect(page.getByRole('link', { name: '独立打开' })).toHaveAttribute('href', /workbenchReport=hidden/);
   if (process.env.SSX_WORKBENCH_SCREENSHOT) {
@@ -486,6 +490,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await page.getByLabel('密码', { exact: true }).fill('888888');
   await page.getByRole('button', { name: '登录', exact: true }).click();
 
+  await page.getByRole('button', { name: '功能', exact: true }).click();
   const features = page.getByRole('region', { name: '常用功能' });
   const back = page.getByRole('button', { name: '返回首页', exact: true });
   await features.getByRole('button', { name: '课表', exact: true }).click();

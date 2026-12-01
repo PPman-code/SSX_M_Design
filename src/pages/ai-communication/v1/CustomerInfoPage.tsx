@@ -1,4 +1,5 @@
 import { avatarAttributes } from '../../../lib/avatar-colors';
+import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { Tag } from '../../../components/ui/Tag';
 import { CommunicationCard } from './CommunicationCard';
 import { useCustomerStickyHeader } from './useCustomerStickyHeader';
@@ -117,7 +118,7 @@ export function CustomerInfoPage({ formal }: { formal?: { student: Student; poin
         {state.storageError && <p role="alert" className="ai-error">本地存储失败，记录已暂停，请检查可用空间。</p>}
         {communications.map(item => <CommunicationCard key={item.id} item={item} onEdit={() => go('communication-form', { communication: item.id, record: null })} onViewAI={item.aiId ? () => go('ai-record', { record: item.aiId! }) : undefined} />)}
         {samples.map(item => <CommunicationCard key={item.id} item={item} onEdit={() => { if (openCommunicationSample(item)) go('communication-form', { communication: item.id, record: null }); else showToast({ message: '本地存储不可用，请检查后重试' }); }} />)}
-        {!samples.length && !communications.length && <div className="ai-empty"><h2>暂无符合条件的沟通记录</h2><Button variant="soft" onClick={() => setHistoryFilter(emptyHistoryFilter())}>清除筛选</Button></div>}
+        {!samples.length && !communications.length && <div className="ai-empty"><EmptyStateIllustration /><h2>暂无符合条件的沟通记录</h2><Button variant="soft" onClick={() => setHistoryFilter(emptyHistoryFilter())}>清除筛选</Button></div>}
         {(samples.length > 0 || communications.length > 0) && <ListEnd />}
       </div> : formal && tab === '积分' ? null : <div className="ai-empty"><h2>{tab}</h2><p>{formal ? `暂无${tab}记录` : '该业务请在现有系统中查看，本次新增 AI 沟通记录。'}</p></div>}
       </div>

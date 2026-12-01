@@ -1,4 +1,5 @@
 import { avatarAttributes } from '../../../lib/avatar-colors';
+import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { Tabs } from '../../../components/ui/Tabs';
 import { ListEnd } from '../../../components/ui/ListEnd';
 import { simulateRefresh } from '../../../preview/simulateRefresh';
@@ -50,7 +51,7 @@ export function StudentPage() {
             <div className="student-card-actions"><button type="button" className="student-round-action touch-target" aria-label={`${student.name}学员二维码`} onClick={() => showToast({ message: `${student.name}的学员二维码待对接` })}><Icon name="qrcode" size="base" /></button><button type="button" className="student-round-action touch-target" aria-label={`${student.name}课程信息`} onClick={() => showToast({ message: `${student.name}的课程信息待对接` })}><AssetIcon name="book" size={16} /></button><button type="button" className="student-detail-action" aria-label={`${student.name}学员详情`} onClick={() => openStudent(student.id)}><Icon name="right" size="base" /></button></div>
           </div>
           <dl className="student-metrics"><div><dt>剩余学费</dt><dd className={student.tuition < 0 ? 'student-negative' : ''}>{money(student.tuition)}</dd></div><div><dt>剩余数量</dt><dd className={student.quantity < 0 ? 'student-negative' : ''}>{student.quantity}</dd></div><div><dt>电子钱包</dt><dd>{money(student.wallet)}</dd></div><div><dt>有效期至</dt><dd>{student.validUntil || '不限'}</dd></div></dl>
-        </article>)}</div>{!visible.length ? <div className="student-empty" role="status"><h2>暂无符合条件的学员</h2><Button variant="text" onClick={recover}>清除条件</Button></div> : <ListEnd className="student-list-end" />}</section>
+        </article>)}</div>{!visible.length ? <div className="student-empty" role="status"><EmptyStateIllustration /><h2>暂无符合条件的学员</h2><Button variant="text" onClick={recover}>清除条件</Button></div> : <ListEnd className="student-list-end" />}</section>
       </>}
     </div>
     <BottomSheet title="排序方式" open={sortOpen} onOpenChange={setSortOpen} finalFocus={sortRef}><div className="student-sort-options">{sortOptions.map(option => <button type="button" aria-pressed={sort === option.key} key={option.key} onClick={() => { const nextDescending = sort === option.key ? !descending : option.key !== 'name'; setSort(option.key); setDescending(nextDescending); setSortOpen(false); showToast({ message: nextDescending ? '已按降序排列' : '已按升序排列' }); }}><span>按{option.label}排序{sort === option.key && <Icon name={descending ? 'arrow-down' : 'arrow-up'} size="sm" />}</span>{sort === option.key && <Icon name="check" size="sm" />}</button>)}</div><p className="student-sort-hint">再次点击已选项切换升序 / 降序</p></BottomSheet>

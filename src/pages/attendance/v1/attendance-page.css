@@ -54,6 +54,7 @@
 
 .att-load { min-height: 30px; padding: 5px; text-align: center; font-size: var(--typography-font-size-badge); color: var(--color-text-subtle); }
 .att-empty { padding: 34px 8px; border-radius: var(--radius-lg); background: var(--color-background-surface); text-align: center; color: var(--color-text-subtle); }
+.att-empty > .empty-state-illustration { margin-block-end: 12px; }
 
 .att-error { margin: 8px 0 0; font-size: var(--typography-font-size-caption); color: var(--color-text-danger); }
 

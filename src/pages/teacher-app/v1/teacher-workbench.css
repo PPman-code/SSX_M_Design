@@ -1,7 +1,33 @@
 /* App home shares Mine's ambient background and gently fades its navigation surface. */
-.app-page:has(.teacher-workbench) > .app-page-top { transition: background-color 180ms ease; }
+.product-page.app-page:has(> .product-scroll > .teacher-workbench) {
+  --workbench-nav-height: 56px;
+  --workbench-status-height: var(--app-top-safe-area, env(safe-area-inset-top));
+  --workbench-header-height: calc(var(--workbench-nav-height) + var(--workbench-status-height));
+  --workbench-v2-header-tabs-height: calc(56px - var(--workbench-v2-tab-compact, 0) * 12px);
+}
+.app-page.app-page--preview:has(> .product-scroll > .teacher-workbench) {
+  --workbench-status-height: 44px;
+}
+.app-page:has(> .product-scroll > .teacher-workbench) > .product-scroll {
+  margin-block-start: calc(-1 * var(--workbench-header-height));
+  padding-block-start: var(--workbench-header-height);
+  scroll-padding-block-start: var(--workbench-header-height);
+  overflow-x: clip;
+  isolation: isolate;
+}
+.app-page:has(> .product-scroll > .teacher-workbench):has(.workbench-v2-tile-tabs--in-header) > .product-scroll {
+  margin-block-start: calc(-1 * (var(--workbench-header-height) + var(--workbench-v2-header-tabs-height, 56px)));
+}
+.app-page:has(.teacher-workbench) > .app-page-top {
+  position: relative;
+  z-index: 3;
+  background: color-mix(in srgb, var(--color-background-surface) calc(var(--app-nav-fade-progress, 0) * 94%), transparent);
+  transition: background-color 180ms ease;
+}
 .product-page.app-page:has(.teacher-workbench) > .app-page-top[data-scrolled='true'] {
-  background: color-mix(in srgb, var(--color-background-surface) 94%, transparent);
+  background: color-mix(in srgb, var(--color-background-surface) calc(var(--app-nav-fade-progress, 0) * 94%), transparent);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
 }
 @media (prefers-reduced-motion: reduce) {
   .app-page:has(.teacher-workbench) > .app-page-top { transition: none; }
@@ -146,3 +172,290 @@
 
 .workbench-report-title { display: block; width: 115px; height: 22px; object-fit: contain; }
 [data-color-mode='dark'] .workbench-report-title { filter: brightness(0) invert(1); }
+
+/* v2 圆角胶囊待办 Tab + 列表卡片 */
+.workbench-v2-sticky-sentinel {
+  height: 1px;
+  margin-bottom: -1px;
+  pointer-events: none;
+}
+
+.workbench-v2-tile-tabs {
+  --workbench-v2-tab-selected-bg: linear-gradient(135deg, rgba(78, 223, 255, 1) 5%, rgba(21, 198, 242, 1) 100%);
+  --workbench-v2-tab-selected-shadow: rgba(21, 198, 242, 0.28);
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  margin: 0 -12px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-y: none;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.workbench-v2-tile-tabs.is-hidden-placeholder {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.workbench-v2-tile-tabs--in-header {
+  width: 100%;
+  height: var(--workbench-v2-header-tabs-height, 56px);
+  gap: calc(12px - var(--workbench-v2-tab-compact, 0) * 4px);
+  margin: 0;
+  padding: calc(8px - var(--workbench-v2-tab-compact, 0) * 2px) 12px;
+  background: transparent;
+  border-bottom: 1px solid var(--color-border-lighter);
+}
+
+.workbench-v2-tile-tabs--in-header .workbench-v2-tile-tab {
+  height: calc(40px - var(--workbench-v2-tab-compact, 0) * 8px);
+  min-height: calc(40px - var(--workbench-v2-tab-compact, 0) * 8px);
+  padding: 0 calc(12px - var(--workbench-v2-tab-compact, 0) * 2px);
+}
+
+.workbench-v2-tile-tabs--in-header .workbench-v2-tile-icon,
+.workbench-v2-tile-tabs--in-header .workbench-v2-tile-icon img {
+  width: calc(18px - var(--workbench-v2-tab-compact, 0) * 2px);
+  height: calc(18px - var(--workbench-v2-tab-compact, 0) * 2px);
+}
+
+.workbench-v2-tile-tabs--in-header .workbench-v2-tile-label {
+  font-size: calc(16px - var(--workbench-v2-tab-compact, 0) * 2px);
+  line-height: calc(24px - var(--workbench-v2-tab-compact, 0) * 4px);
+}
+
+.workbench-v2-tile-tabs--in-header .workbench-v2-tile-tab:not(.is-selected) {
+  background: var(--color-background-neutral-subtlest);
+}
+
+.workbench-v2-tile-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.workbench-v2-tile-tab {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: auto;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  color: var(--color-text-subtle);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.workbench-v2-tile-tab:active {
+  box-shadow: inset 0 0 0 999px var(--color-overlay-pressed);
+}
+
+.workbench-v2-tile-tab.is-selected {
+  background: var(--workbench-v2-tab-selected-bg);
+  color: var(--color-text-inverse);
+  box-shadow: 0 2px 6px var(--workbench-v2-tab-selected-shadow);
+}
+
+.workbench-v2-tile-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+
+.workbench-v2-tile-icon img {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.workbench-v2-tile-label {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--typography-font-weight-regular);
+  white-space: nowrap;
+}
+
+.workbench-v2-tile-tab.is-selected .workbench-v2-tile-label {
+  font-weight: 600;
+}
+
+.workbench-v2-tile-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-background-danger-bold);
+  color: var(--color-text-inverse);
+  font-family: var(--typography-font-family-numeric);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--typography-font-size-micro);
+  line-height: 1;
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.workbench-v2-tile-tab.is-selected .workbench-v2-tile-badge {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text-inverse) 75%, transparent);
+}
+
+.workbench-v2-tile-tabs--in-header .workbench-v2-tile-badge {
+  min-width: calc(16px - var(--workbench-v2-tab-compact, 0) * 2px);
+  height: calc(16px - var(--workbench-v2-tab-compact, 0) * 2px);
+  font-size: calc(11px - var(--workbench-v2-tab-compact, 0) * 1px);
+}
+
+.workbench-v2-todo-card {
+  padding-top: 12px;
+}
+
+.workbench-v2-panel {
+  padding-top: 0;
+}
+
+.workbench-overdue-group + .workbench-overdue-group { margin-top: 12px; }
+.workbench-overdue-group > h3 {
+  margin: 0;
+  padding-inline: 16px;
+  color: var(--color-text);
+  font-size: var(--typography-font-size-body);
+  line-height: var(--typography-line-height-body);
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.workbench-v2-panel-head {
+  padding-bottom: 8px;
+}
+
+.workbench-v2-stats-row {
+  display: flex;
+  align-items: center;
+  padding-bottom: 10px;
+}
+
+.workbench-v2-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 36px 16px;
+  text-align: center;
+}
+
+.workbench-v2-empty p {
+  margin: 0;
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+  color: var(--color-text-subtlest);
+}
+
+.teacher-workbench .workbench-v2-course-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--typography-font-size-caption);
+  line-height: 20px;
+  font-weight: var(--typography-font-weight-regular);
+  white-space: nowrap;
+}
+
+.teacher-workbench .workbench-v2-course-stats strong {
+  color: var(--color-text);
+  font-family: var(--typography-font-family-numeric);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--typography-font-weight-medium);
+}
+
+.teacher-workbench .workbench-v2-course-stats strong.is-warning {
+  color: var(--color-text-warning);
+}
+
+.workbench-todo-items {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 0 8px;
+  list-style: none;
+}
+
+.workbench-todo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    var(--color-background-neutral-subtlest) 0%,
+    color-mix(in srgb, var(--color-background-neutral-subtlest) 20%, var(--color-background-surface)) 100%
+  );
+}
+
+.workbench-todo-item-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.workbench-todo-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.workbench-todo-item-top strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+  font-weight: var(--typography-font-weight-medium);
+  color: var(--color-text);
+}
+
+.workbench-todo-item-main p {
+  margin: 4px 0 0;
+  font-size: var(--typography-font-size-caption);
+  line-height: 18px;
+  color: var(--color-text-subtle);
+  overflow-wrap: anywhere;
+}
+
+.teacher-features-page {
+  padding-top: 8px;
+}
+
+.workbench-features-placeholder {
+  margin: 0;
+  padding: 20px 0;
+  text-align: center;
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
+  color: var(--color-text-subtlest);
+}

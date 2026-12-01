@@ -1,3 +1,4 @@
+import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { DateRangeFields } from '../../../components/ui/DateRangeFields';
 import { simulateRefresh } from '../../../preview/simulateRefresh';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -244,7 +245,7 @@ export function AttendancePage() {
               </div>
             </CollapseItem>;
           })}
-        </Collapse> : <div className="att-empty">暂无出勤数据</div>}
+        </Collapse> : <div className="att-empty"><EmptyStateIllustration />暂无出勤数据</div>}
 
         <div className="att-load" role="status" ref={groupLoadRef}>
           {groupLimit < visibleGroups.length ? <Button variant="text" onClick={() => setGroupLimit((current) => current + groupPageSize)}>加载更多分组</Button> : visibleGroups.length ? '已显示全部数据' : ''}

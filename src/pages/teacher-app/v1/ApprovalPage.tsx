@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { Tabs } from '../../../components/ui/Tabs';
 import { AppPage } from './AppPage';
 import { AppSearch } from './AppSearch';
@@ -28,16 +29,14 @@ export function ApprovalPage({ preview, onBack }: { preview: boolean; onBack: ()
 
   return <AppPage title="审批" preview={preview} backIcon="left" backLabel="返回首页" onBack={onBack}
     actions={<AppSearch label="搜索审批" placeholder="搜索审批名称、内容、发起人" preview={preview} iconOnly>
-      {query => query && <p className="app-search-empty" role="status">暂无可搜索的审批记录</p>}
+      {query => query && <div className="app-search-empty" role="status"><EmptyStateIllustration />暂无可搜索的审批记录</div>}
     </AppSearch>}
     scrollKey={`approval-${tab}`}>
     <div className="approval-tabs-bar">
       <Tabs label="审批分类" items={items} value={tab} onValueChange={setTab} />
     </div>
     <div className="approval-status" id={`${id}-panel-${tab}`} role="tabpanel" aria-labelledby={`${id}-tab-${tab}`}>
-      <span className="approval-status-art" aria-hidden="true">
-        <img className="approval-status-image" src={`${import.meta.env.BASE_URL}illustrations/empty/guanzai-empty.png`} width="108" height="108" alt="" />
-      </span>
+      <EmptyStateIllustration className="approval-status-image" />
       <h2>{current.title}</h2>
       <p>{current.description}</p>
     </div>

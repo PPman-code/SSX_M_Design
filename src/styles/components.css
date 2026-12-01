@@ -153,6 +153,8 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 .preview-url { word-break: break-all; color: var(--color-text-brand-accessible); font-size: var(--typography-font-size-secondary); }
 .phone-access .field, .phone-access select { width: 100%; }
 
+.empty-state-illustration { display: block; margin-inline: auto; object-fit: contain; }
+
 .toast-viewport { position: fixed; inset: 0; z-index: var(--z-index-toast); display: flex; align-items: center; justify-content: center; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, var(--product-bottom-safe-area, env(safe-area-inset-bottom))) max(24px, env(safe-area-inset-left)); pointer-events: none; }
 .toast { font-size: var(--typography-font-size-secondary); max-width: min(100%, calc(10em + 48px)); padding: 16px 24px; border-radius: 6px; background: var(--color-toast-surface); color: var(--color-toast-text); pointer-events: none; }
 .toast[data-ending], .toast[data-limited] { display: none; }

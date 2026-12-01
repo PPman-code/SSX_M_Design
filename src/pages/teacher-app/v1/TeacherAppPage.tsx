@@ -19,6 +19,7 @@ import { RollCallPage } from './RollCallPage';
 import { SchedulePage } from './SchedulePage';
 import { TeacherLogin, TeacherLoginPreviewStatus, type LoginStep, type SmsChallenge } from './TeacherLogin';
 import { TeacherWorkbench } from './TeacherWorkbench';
+import { TeacherFeaturesView, TeacherWorkbenchV2, WorkbenchTodoTabs, type TodoTab } from './TeacherWorkbenchV2';
 import { WorkbenchNavigation, type WorkbenchView } from './WorkbenchNavigation';
 import './teacher-mine.css';
 
@@ -30,6 +31,9 @@ export function TeacherAppPage() {
   const [session, setSession] = useState(readLoginSession);
   const [step, setStep] = useState<LoginStep>(() => session.schoolId ? 'signed-in' : 'phone');
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('home');
+  const [todoTab, setTodoTab] = useState<TodoTab>('today-courses');
+  const [tabsStuck, setTabsStuck] = useState(false);
+  const [tabScrollLeft, setTabScrollLeft] = useState(0);
   const [airaOpen, setAiraOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [businessDataOpen, setBusinessDataOpen] = useState(false);
@@ -61,12 +65,52 @@ export function TeacherAppPage() {
   const atLogin = step === 'phone' || step === 'account';
   const screen = atLogin ? 'login' : step;
   const signedIn = step === 'signed-in';
+  const workbenchVersion = params.get('workbenchVersion') === 'v1' ? 'v1' : 'v2';
   const showBusinessData = signedIn && businessDataOpen;
   const showFollowUp = signedIn && followUpOpen && !showBusinessData;
   const showApproval = signedIn && approvalOpen && !showBusinessData && !showFollowUp;
-  const showWorkbench = signedIn && workbenchView === 'home' && !showBusinessData && !showFollowUp && !showApproval;
+  const showFeatures = signedIn && workbenchVersion === 'v2' && workbenchView === 'features' && !settingsOpen && !showBusinessData && !showFollowUp && !showApproval;
+  const showWorkbench = signedIn && (workbenchView === 'home' || (workbenchVersion === 'v1' && workbenchView === 'features')) && !showBusinessData && !showFollowUp && !showApproval;
   const showMine = signedIn && workbenchView === 'mine' && !settingsOpen && !showBusinessData && !showFollowUp && !showApproval;
   const showSettings = signedIn && settingsOpen && !showBusinessData && !showFollowUp && !showApproval;
+  const workspaceConfigContext = !signedIn
+    ? 'login'
+    : showWorkbench && !rollCallOpen && !scheduleOpen && !quickChargeOpen && !ordersOpen && !chargeOpen && !airaOpen
+      ? 'workbench'
+      : 'other';
+  const workspaceConfigTitle = !signedIn
+    ? '登录'
+    : showFollowUp
+      ? '意向客户'
+      : showApproval
+        ? '审批'
+        : rollCallOpen
+          ? '上课点名'
+          : scheduleOpen
+            ? '课表'
+            : quickChargeOpen
+              ? '快速收费'
+              : ordersOpen
+                ? '订单管理'
+                : chargeOpen
+                  ? '报名收费'
+                  : airaOpen
+                    ? 'AIRA'
+                    : showBusinessData
+                      ? '经营数据专区'
+                      : showSettings
+                        ? '设置'
+                        : showFeatures
+                          ? '功能'
+                          : showMine
+                            ? '我的'
+                            : '首页';
+
+  useEffect(() => {
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'ssx-teacher-app-context', context: workspaceConfigContext, title: workspaceConfigTitle }, window.location.origin);
+    }
+  }, [workspaceConfigContext, workspaceConfigTitle]);
   const previousScreen = useRef({ step, workbenchView, settingsOpen, businessDataOpen, followUpOpen });
 
   useEffect(() => {
@@ -263,10 +307,13 @@ export function TeacherAppPage() {
     return <AppPage title="教师端-app" showNavTitle={!atLogin && step !== 'verify-phone' && step !== 'select-school' && !showMine} preview={preview}
       previewStatus={step === 'phone' ? <TeacherLoginPreviewStatus /> : undefined}
       solidNavOnScroll={showWorkbench || showBusinessData}
-      navFadeDistance={showBusinessData ? 160 : undefined}
+      navFadeDistance={showBusinessData || showWorkbench ? 160 : undefined}
+      headerExtra={showWorkbench && workbenchVersion === 'v2' && tabsStuck
+        ? <WorkbenchTodoTabs todoTab={todoTab} onSelect={setTodoTab} scrollLeft={tabScrollLeft} onScrollLeftChange={setTabScrollLeft} inHeader />
+        : undefined}
       navLeading={showWorkbench ? <button type="button" className="workbench-campus-switch" aria-label={`当前校区：${currentSchool?.name ?? '星禾艺术学校'}`} onClick={showUnavailable}><span>{currentSchool?.name ?? '星禾艺术学校'}</span><Icon name="school-chevron" size="md" /></button> : undefined}
       navTitle={signedIn ? <>
-        <h1 className={showWorkbench || showBusinessData ? 'sr-only' : 'app-page-title workbench-heading'} ref={headingRef} tabIndex={-1}>{showBusinessData ? '经营数据专区' : showSettings ? '设置' : '工作台'}</h1>
+        <h1 className={showWorkbench || showBusinessData ? 'sr-only' : 'app-page-title workbench-heading'} ref={headingRef} tabIndex={-1}>{showBusinessData ? '经营数据专区' : showSettings ? '设置' : showFeatures ? '功能' : '工作台'}</h1>
         {showBusinessData && <BusinessDataTabs id={businessDataId} tab={businessTab} onChange={setBusinessTab} />}
       </> : undefined}
       background={background === 'brand' || background === 'transparent' ? background : 'surface'}
@@ -278,11 +325,15 @@ export function TeacherAppPage() {
       actions={showWorkbench ? <button type="button" className="app-page-icon-button" aria-label="通知" onClick={showUnavailable}><Icon name="home-notification" size="md" /></button>
         : params.get('appAction') === 'more' ? <button type="button" className="app-page-icon-button" aria-label="App 更多" onClick={showUnavailable}><Icon name="more" /></button> : undefined}
       footer={showBusinessData ? <BusinessDataAira onOpen={() => setAiraOpen(true)} />
-        : signedIn && !showSettings ? <WorkbenchNavigation view={workbenchView} onChange={setWorkbenchView} onAira={() => setAiraOpen(true)} /> : undefined}>
+        : signedIn && !showSettings ? <WorkbenchNavigation version={workbenchVersion} view={workbenchView} onChange={setWorkbenchView} onAira={() => setAiraOpen(true)} /> : undefined}>
       {step === 'signed-in' ? showBusinessData
         ? <BusinessData id={businessDataId} tab={businessTab} />
+        : showFeatures
+        ? <TeacherFeaturesView onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenRollCall={() => { setRollCallInitialTeachers([]); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} />
         : showWorkbench
-        ? <TeacherWorkbench onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenRollCall={() => { setRollCallInitialTeachers([]); setRollCallOpen(true); }} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
+        ? (workbenchVersion === 'v1'
+          ? <TeacherWorkbench onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenRollCall={() => { setRollCallInitialTeachers([]); setRollCallOpen(true); }} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />
+          : <TeacherWorkbenchV2 todoTab={todoTab} onTodoTabChange={setTodoTab} tabsStuck={tabsStuck} onTabsStuckChange={setTabsStuck} tabScrollLeft={tabScrollLeft} onTabScrollLeftChange={setTabScrollLeft} onOpenEntry={showUnavailable} onOpenCharge={() => setChargeOpen(true)} onOpenSchedule={() => setScheduleOpen(true)} onOpenRollCall={() => { setRollCallInitialTeachers([]); setRollCallOpen(true); }} onOpenMyRollCall={() => { setRollCallInitialTeachers(['李老师']); setRollCallOpen(true); }} onOpenOrders={() => setOrdersOpen(true)} onOpenFollowUp={() => setFollowUpOpen(true)} onOpenApproval={() => setApprovalOpen(true)} onOpenReport={() => { setBusinessTab('board'); setBusinessDataOpen(true); }} reportRef={reportRef} showReport={params.get('workbenchReport') !== 'hidden'} />)
         : showSettings ? <div className="teacher-app-settings">
           <section className="my-menu teacher-app-account" aria-label="账号管理">
             <h2>账号管理</h2>

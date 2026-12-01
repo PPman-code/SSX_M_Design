@@ -1,3 +1,4 @@
+import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { Tabs } from '../../../components/ui/Tabs';
 import { useCommunicationNavigation } from './useCommunicationNavigation';
 import { useState } from 'react';
@@ -31,7 +32,7 @@ export function PendingRecordsPage() {
         <PopoverMenu label={`记录操作：${record.title}`} trigger={<Button className="ai-pending-more" variant="text" icon="more" iconOnly aria-label={`更多：${record.title}`} />} actions={[{ key: 'view', label: '查看', icon: 'eye', onSelect: view }, { key: 'delete', label: '删除', icon: 'a-delete-oneshanchu1', danger: true, onSelect: () => setDeleting(record) }]} />
       </article>;
     })}</div>
-    {!pending.length && <div className="ai-empty"><Icon name="check-circle" size="lg" /><h2>暂无待处理记录</h2><p>新的 AI 记录处理完成后，会保留在这里。</p></div>}
+    {!pending.length && <div className="ai-empty"><EmptyStateIllustration /><h2>暂无待处理记录</h2><p>新的 AI 记录处理完成后，会保留在这里。</p></div>}
     {storageError && <p className="ai-error" role="alert">本地存储失败，请检查可用空间后重试。</p>}
 
     <Dialog open={!!deleting} onOpenChange={open => { if (!open) setDeleting(null); }} title="删除 AI 记录？" actions={[{ label: '取消' }, { label: '删除', danger: true, onSelect: () => { if (deleting && !deleteRecord(deleting.id, actor)) showToast({ message: '删除失败，请检查可用空间后重试' }); } }]}><p>录音、转写和 AI 总结将被永久删除。删除后无法恢复。</p></Dialog>

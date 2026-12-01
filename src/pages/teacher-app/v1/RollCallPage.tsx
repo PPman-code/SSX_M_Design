@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Calendar } from '../../../components/ui/Calendar';
@@ -191,7 +192,7 @@ export function RollCallPage({ preview, initialTeachers = [], backLabel = '返�
 
     <div id="roll-call-panel" role="tabpanel" className="roll-call-list-wrap">
       {visibleCourses.length === 0 ? <div className="roll-call-empty">
-        <img className="roll-call-empty-image" src={`${import.meta.env.BASE_URL}illustrations/empty/guanzai-empty.png`} width="108" height="108" alt="" />
+        <EmptyStateIllustration className="roll-call-empty-image" />
         <p>当前条件下暂无课程</p>
         {hasActiveFilter && <Button variant="soft" size="sm" onClick={resetAllFilters}>重置筛选</Button>}
       </div> : <>

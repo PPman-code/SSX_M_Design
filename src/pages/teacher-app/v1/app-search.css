@@ -77,6 +77,8 @@
   color: var(--color-text-subtle);
 }
 
+.app-search-empty > .empty-state-illustration { margin-block-end: 12px; }
+
 @media (prefers-reduced-motion: reduce) {
   .sheet.app-search-page {
     transition: none;

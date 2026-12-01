@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { EmptyStateIllustration } from '../../../components/ui/EmptyStateIllustration';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { Cell, CellGroup } from '../../../components/ui/Cell';
@@ -605,13 +606,13 @@ export function SchedulePage({
         onToggle={value => setPickerDraft(prev =>
           value === '__all__' ? [] : prev.includes(value) ? prev.filter(item => item !== value) : [...prev, value]
         )} />
-      {keyword && !options.length && <p className="app-search-empty" role="status">没有匹配的选项</p>}
+      {keyword && !options.length && <div className="app-search-empty" role="status"><EmptyStateIllustration />没有匹配的选项</div>}
     </>;
   }
 
   function renderRosterOptions(keyword: string) {
     const options = studentSamplePool.filter(name => name.includes(keyword));
-    if (!options.length) return <p className="app-search-empty" role="status">没有匹配的学员</p>;
+    if (!options.length) return <div className="app-search-empty" role="status"><EmptyStateIllustration />没有匹配的学员</div>;
     return <SheetSelectionList multiple label="上课学员名单"
       options={options.map(name => ({ value: name, label: name }))}
       value={rosterDraft}
@@ -685,7 +686,7 @@ export function SchedulePage({
         <div className="schedule-busy-wrap">
           {busyTeachers.length === 0 ? (
             <div className="schedule-empty">
-              <img className="schedule-empty-image" src={`${import.meta.env.BASE_URL}illustrations/empty/guanzai-empty.png`} width="108" height="108" alt="" />
+              <EmptyStateIllustration className="schedule-empty-image" />
               <p>请选择老师和时间范围</p>
               <Button variant="soft" size="sm" onClick={() => setBusyFilterOpen(true)}>
                 去筛选
@@ -1140,7 +1141,7 @@ export function SchedulePage({
 
           {dayCourses.length === 0 ? (
             <div className="schedule-empty">
-              <img className="schedule-empty-image" src={`${import.meta.env.BASE_URL}illustrations/empty/guanzai-empty.png`} width="108" height="108" alt="" />
+              <EmptyStateIllustration className="schedule-empty-image" />
               <p>当天暂无课程</p>
               {filterCount > 0 && (
                 <Button
@@ -1406,7 +1407,7 @@ export function SchedulePage({
           </div>
           {isResourceScope && activeResources.length === 0 ? (
             <div className="schedule-empty">
-              <img className="schedule-empty-image" src={`${import.meta.env.BASE_URL}illustrations/empty/guanzai-empty.png`} width="108" height="108" alt="" />
+              <EmptyStateIllustration className="schedule-empty-image" />
               <p>请选择要查看的{scope === 'teacher' ? '老师' : '教室'}</p>
               <Button variant="soft" size="sm" onClick={() => setResourcePickerOpen(true)}>
                 添加{scope === 'teacher' ? '老师' : '教室'}
