@@ -33,7 +33,6 @@ export const localSvgPaths = [
   "icons/teacher-app/schedule-palette.svg",
   "icons/teacher-app/school-chevron.svg",
   "icons/teacher-app/settings.svg",
-  "icons/teacher-app/student-charge.svg",
   "icons/teacher-app/student-management.svg",
   "icons/teacher-app/tab-aira-motion.svg",
   "icons/teacher-app/tab-aira.svg",

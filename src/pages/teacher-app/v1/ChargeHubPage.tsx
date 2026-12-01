@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { ActionSheet } from '../../../components/ui/ActionSheet';
 import { Cell, CellGroup } from '../../../components/ui/Cell';
 import { Icon } from '../../../components/ui/Icon';
 import { InfoDialog } from '../../../components/ui/InfoDialog';
+import { PopoverMenu } from '../../../components/ui/PopoverMenu';
 import { useToast } from '../../../components/ui/useToast';
 import { AppPage } from './AppPage';
 import { BusinessDataAira } from './BusinessData';
@@ -16,9 +16,7 @@ export function ChargeHubPage({ preview, onBack, onOpenQuickCharge, onOpenOrders
   onOpenAira: () => void;
 }) {
   const { showToast } = useToast();
-  const [collectionOpen, setCollectionOpen] = useState(false);
   const [scanHelpOpen, setScanHelpOpen] = useState(false);
-  const collectionRef = useRef<HTMLButtonElement>(null);
   const helpRef = useRef<HTMLButtonElement>(null);
 
   function showPending(label: string) {
@@ -40,10 +38,15 @@ export function ChargeHubPage({ preview, onBack, onOpenQuickCharge, onOpenOrders
         </button>
 
         <div className="charge-collection">
-          <button ref={collectionRef} type="button" className="charge-hero-tile" aria-haspopup="dialog" onClick={() => setCollectionOpen(true)}>
-            <span className="charge-hero-tile-icon" aria-hidden="true"><Icon name="charge-hub-collection" size="lg" /></span>
-            <strong>仅收款</strong>
-          </button>
+          <PopoverMenu label="仅收款"
+            trigger={<button type="button" className="charge-hero-tile">
+              <span className="charge-hero-tile-icon" aria-hidden="true"><Icon name="charge-hub-collection" size="lg" /></span>
+              <strong>仅收款</strong>
+            </button>}
+            actions={[
+              { key: 'collection-code', label: '收款码', icon: 'qrcode', onSelect: () => showPending('收款码') },
+              { key: 'scan', label: '扫码收款', icon: 'scan', onSelect: () => showPending('扫码收款') },
+            ]} />
           <button ref={helpRef} type="button" className="charge-help-button" aria-label="仅收款说明" aria-haspopup="dialog" onClick={() => setScanHelpOpen(true)}>
             <Icon name="question-circle" size="base" />
           </button>
@@ -56,12 +59,6 @@ export function ChargeHubPage({ preview, onBack, onOpenQuickCharge, onOpenOrders
         </CellGroup>
       </section>
     </div>
-
-    <ActionSheet open={collectionOpen} onOpenChange={setCollectionOpen} title="仅收款" finalFocus={collectionRef}
-      actions={[
-        { label: '收款码', onSelect: () => showPending('收款码') },
-        { label: '扫码收款', onSelect: () => showPending('扫码收款') },
-      ]} />
 
     <InfoDialog open={scanHelpOpen} onOpenChange={setScanHelpOpen} finalFocus={helpRef} title="使用说明" className="charge-collection-help">
       <section>

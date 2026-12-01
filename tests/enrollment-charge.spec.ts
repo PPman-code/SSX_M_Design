@@ -27,14 +27,15 @@ test('teacher App charge navigation returns through the charge hub to the workbe
 
   const scanEntry = enrollment.getByRole('button', { name: '仅收款', exact: true });
   await scanEntry.click();
-  const scanActions = page.getByRole('dialog', { name: '仅收款', exact: true });
-  await expect(scanActions.getByRole('button', { name: '收款码', exact: true })).toBeVisible();
-  await scanActions.getByRole('button', { name: '取消', exact: true }).click();
+  const scanActions = page.getByRole('menu', { name: '仅收款', exact: true });
+  await expect(scanActions.getByRole('menuitem', { name: '收款码', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(scanActions).toBeHidden();
   await expect(scanEntry).toBeFocused();
 
   for (const action of ['收款码', '扫码收款']) {
     await scanEntry.click();
-    await scanActions.getByRole('button', { name: action, exact: true }).click();
+    await scanActions.getByRole('menuitem', { name: action, exact: true }).click();
     await expect(scanActions).toBeHidden();
     await expect(page.getByText(`${action}暂未接入`, { exact: true })).toBeVisible();
   }
