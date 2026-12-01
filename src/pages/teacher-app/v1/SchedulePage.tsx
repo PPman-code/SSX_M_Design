@@ -1235,15 +1235,16 @@ export function SchedulePage({
                             </button>
                           </div>
                           <Button
-                            variant="soft"
+                            variant="text"
                             size="sm"
-                            className="schedule-action-btn"
+                            className="schedule-action-btn touch-target"
                             onClick={e => {
                               e.stopPropagation();
                               setRollCallOpen(true);
                             }}
                           >
-                            点名
+                            去点名
+                            <Icon name="right" size="xs" />
                           </Button>
                         </div>
                       </div>

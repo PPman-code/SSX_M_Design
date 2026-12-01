@@ -274,7 +274,7 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   text-align: center;
-  font-size: 11px;
+  font-size: var(--typography-font-size-badge);
   line-height: 20px;
   color: var(--color-text-subtlest);
 }
@@ -354,8 +354,8 @@
 .schedule-month-num {
   display: grid;
   place-items: center;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--typography-font-size-secondary);
+  line-height: 20px;
   font-family: var(--typography-font-family-numeric);
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
@@ -363,7 +363,7 @@
 
 .schedule-month-count {
   height: 12px;
-  font-size: 9px;
+  font-size: var(--typography-font-size-micro);
   line-height: 12px;
   color: var(--color-text-brand);
 }
@@ -604,10 +604,11 @@
 }
 
 .schedule-action-btn {
-  min-height: 36px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 6px;
+  gap: 2px;
+  min-width: auto;
+  min-height: 28px;
+  height: auto;
+  padding: 0 2px;
   font-size: var(--typography-font-size-caption);
   white-space: nowrap;
 }
