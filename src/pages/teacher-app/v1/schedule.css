@@ -490,6 +490,17 @@
   padding: 0 4px;
 }
 
+.schedule-course-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.schedule-status-tag {
+  flex: none;
+}
+
 .schedule-course-time {
   display: flex;
   flex: 1;
@@ -821,6 +832,34 @@
   font-size: 11px;
   color: var(--color-text-subtle);
   text-align: center;
+}
+
+.schedule-slot-range {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-slot-start {
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: var(--typography-font-weight-medium);
+  color: var(--color-text);
+}
+
+.schedule-slot-sep {
+  font-size: 11px;
+  line-height: 8px;
+  color: var(--color-text-subtlest);
+}
+
+.schedule-slot-end {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: var(--typography-font-weight-regular);
+  color: var(--color-text-subtlest);
 }
 
 .schedule-week-table.is-resource .schedule-slot-rail {

@@ -61,7 +61,7 @@ test('today courses keep the four design states regardless of the device time', 
   const courses = page.getByRole('region', { name: '今日上课', exact: true });
   await expect(courses.getByRole('button', { name: '共 4 节课', exact: true })).toBeVisible();
   await expect(courses.locator('.workbench-course-time strong')).toHaveText(['08:00–08:45', '09:00–09:45', '10:00–11:00', '14:00–14:45']);
-  await expect(courses.locator('.workbench-course-attendance > .ssx-tag')).toHaveText(['已点名', '超时未点名', '已点名', '未点名']);
+  await expect(courses.locator('.workbench-course-title-row > .workbench-status-tag')).toHaveText(['已点名', '超时未点名', '已点名', '未点名']);
   await expect(courses.locator('.workbench-course-detail .workbench-attendance-count')).toHaveText(['出勤：7/10', '出勤：0/10', '出勤：7/10', '出勤：0/10']);
   await expect(courses.getByRole('button', { name: '点名', exact: true })).toHaveCount(4);
   const before = (await courses.textContent())!;
@@ -307,7 +307,7 @@ test('roll call uses the same floating AIRA placement as the business dashboard'
   const firstCourse = rollCall.getByRole('listitem').first();
   await expect(firstCourse.locator('.roll-call-course-time strong')).toHaveText('08:30–09:20');
   await expect(firstCourse.locator('.roll-call-course-time .ssx-tag')).toHaveText('50分钟');
-  const statusTexts = rollCall.locator('.roll-call-card-attendance > .ssx-tag');
+  const statusTexts = rollCall.locator('.roll-call-course-title-row > .roll-call-status-tag');
   await expect(statusTexts).toHaveText(['已点名', '超时未点名', '已点名', '未点名', '未点名', '已点名']);
   await expect(firstCourse.locator('.roll-call-attendance-count')).toHaveText('出勤：6/6');
   const finishedColor = await firstCourse.locator('.roll-call-course-name').evaluate(el => getComputedStyle(el).color);

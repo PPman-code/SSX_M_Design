@@ -112,6 +112,17 @@
   padding: 0 4px;
 }
 
+.roll-call-course-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.roll-call-status-tag {
+  flex: none;
+}
+
 
 .roll-call-course-time {
   display: flex;

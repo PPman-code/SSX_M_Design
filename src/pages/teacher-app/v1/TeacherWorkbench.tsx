@@ -102,7 +102,12 @@ export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, on
               <span className="workbench-course-connector" aria-hidden="true" />
               <div className="workbench-course-detail">
                 <div>
-                  <p className="workbench-course-name">{className}</p>
+                  <div className="workbench-course-title-row">
+                    <p className="workbench-course-name">{className}</p>
+                    <Tag size="sm" className="workbench-status-tag" tone={attendance === 'recorded' ? 'success' : attendance === 'overdue' ? 'danger' : 'warning'}>
+                      {attendanceLabels[attendance]}
+                    </Tag>
+                  </div>
                   <p className="workbench-course-description">
                     <span>{room}</span>
                   </p>
@@ -110,9 +115,6 @@ export function TeacherWorkbench({ onOpenEntry, onOpenCharge, onOpenSchedule, on
                 <div className="workbench-course-footer">
                   <div className="workbench-course-attendance">
                     <span className="workbench-attendance-count">出勤：<strong>{attendanceCount}/10</strong></span>
-                    <Tag size="sm" tone={attendance === 'recorded' ? 'success' : attendance === 'overdue' ? 'danger' : 'warning'}>
-                      {attendanceLabels[attendance]}
-                    </Tag>
                   </div>
                   <Button variant="soft" size="sm" className="workbench-course-action touch-target" onClick={onOpenEntry}>点名</Button>
                 </div>

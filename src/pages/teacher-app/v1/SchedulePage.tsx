@@ -1163,7 +1163,6 @@ export function SchedulePage({
                   <li key={course.id} className="schedule-card" data-phase={course.phase}>
                     <div className="schedule-course-meta">
                       <span className="app-course-dot" aria-hidden="true" />
-                      <span className="sr-only">{phaseLabel[course.phase]}</span>
                       <div className="schedule-course-time">
                         <strong>
                           {course.start}–{course.end}
@@ -1188,7 +1187,22 @@ export function SchedulePage({
                         }}
                       >
                         <div className="schedule-course-info">
-                          <p className="schedule-course-name">{course.title}</p>
+                          <div className="schedule-course-title-row">
+                            <p className="schedule-course-name">{course.title}</p>
+                            <Tag
+                              size="sm"
+                              className="schedule-status-tag"
+                              tone={
+                                course.phase === 'finished'
+                                  ? 'success'
+                                  : course.phase === 'canceled'
+                                    ? 'neutral'
+                                    : 'warning'
+                              }
+                            >
+                              {phaseLabel[course.phase]}
+                            </Tag>
+                          </div>
                           {scope === 'all' ? (
                             <>
                               <p className="schedule-course-desc">
@@ -1219,18 +1233,6 @@ export function SchedulePage({
                               上课学员：<strong>{courseStudents.length}</strong> 人
                               <Icon name="right" size="xs" />
                             </button>
-                            <Tag
-                              size="sm"
-                              tone={
-                                course.phase === 'finished'
-                                  ? 'success'
-                                  : course.phase === 'canceled'
-                                    ? 'neutral'
-                                    : 'warning'
-                              }
-                            >
-                              {phaseLabel[course.phase]}
-                            </Tag>
                           </div>
                           <Button
                             variant="soft"
@@ -1358,7 +1360,15 @@ export function SchedulePage({
                       </div>
                     )}
                     <div className="schedule-rail schedule-slot-rail">
-                      <span>{slot.label}</span>
+                      {weekLayout === 'range' ? (
+                        <span className="schedule-slot-range" aria-label={slot.label}>
+                          <span className="schedule-slot-start">{slot.start}</span>
+                          <span className="schedule-slot-sep" aria-hidden="true">-</span>
+                          <span className="schedule-slot-end">{slot.end}</span>
+                        </span>
+                      ) : (
+                        <span>{slot.label}</span>
+                      )}
                     </div>
                     {weekDays.map(day => {
                       const cellCourses = resCourses

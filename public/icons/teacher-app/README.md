@@ -19,3 +19,9 @@ Figma `6418:11705`：`tab-home.svg`（子节点6418:11708，原18.4286×19.7146�
 `profile-avatar.png`：来自 Figma hoN0voWKmRtnWBPuzMw1yB / 6407:10926 的人物原图（2026-11-24），教师App“我的”使用56px圆形槽，并按原稿图层百分比裁切。H5头像保持现有素材。
 
 2026-11-25 用户修订（V，覆盖上一版立体处理）：恢复立体调整前的黄青原色及8/7秒柔和色团律动，移除球面暗部、固定高光、亮边与投影，仅叠加5秒缓慢位移的柔白高光。白色AI翻转、44px尺寸和按压反馈保持；减少动态效果时高光静止。
+
+## 报名收费入口（2026-12-01）
+
+用户提供的「学员收费.svg」「快速收费.svg」「仅收款.svg」分别保存为 `charge-hub-student.svg`、`charge-hub-quick.svg`、`charge-hub-collection.svg`。保留 32 × 32 原始 SVG，卡片通过 Icon 的 alpha 遮罩呈现白色图标。
+
+「订单管理」入口使用用户提供的 `todo-line.svg`，本地文件为 `charge-hub-orders.svg`。保留 24 × 24 原始 SVG，通过 Icon 遮罩以 18 px 单元格图标规格显示。

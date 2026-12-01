@@ -209,19 +209,11 @@ export function RollCallPage({ preview, initialTeachers = [], backLabel = '返�
               <span className="roll-call-course-connector" aria-hidden="true" />
               <div className="roll-call-course-detail">
                 <div className="roll-call-course-info">
-                  <p className="roll-call-course-name">{course.title}</p>
-                  <p className="roll-call-course-desc">
-                    {course.campus} · {course.room} · {course.instructor}
-                  </p>
-                  <p className="roll-call-course-desc">
-                    班主任：{course.head || '-'} · 助教：{formatAssistants(course.assistants)}
-                  </p>
-                </div>
-                <div className="roll-call-card-footer">
-                  <div className="roll-call-card-attendance">
-                    <span className="roll-call-attendance-count">出勤：<strong>{course.attended}/{course.total}</strong></span>
+                  <div className="roll-call-course-title-row">
+                    <p className="roll-call-course-name">{course.title}</p>
                     <Tag
                       size="sm"
+                      className="roll-call-status-tag"
                       tone={
                         course.attendance === 'recorded'
                           ? 'success'
@@ -232,6 +224,17 @@ export function RollCallPage({ preview, initialTeachers = [], backLabel = '返�
                     >
                       {attendanceLabel[course.attendance]}
                     </Tag>
+                  </div>
+                  <p className="roll-call-course-desc">
+                    {course.campus} · {course.room} · {course.instructor}
+                  </p>
+                  <p className="roll-call-course-desc">
+                    班主任：{course.head || '-'} · 助教：{formatAssistants(course.assistants)}
+                  </p>
+                </div>
+                <div className="roll-call-card-footer">
+                  <div className="roll-call-card-attendance">
+                    <span className="roll-call-attendance-count">出勤：<strong>{course.attended}/{course.total}</strong></span>
                   </div>
                   <div className="roll-call-card-actions">
                     <button type="button" className="icon-button touch-target roll-call-qr-btn" aria-label={`${course.title} 点名二维码`}

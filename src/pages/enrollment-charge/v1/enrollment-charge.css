@@ -1,5 +1,9 @@
 .enrollment-charge .product-scroll { display: flex; flex-direction: column; }
-.product-page.app-page.enrollment-charge { padding-bottom: 0; }
+.product-page.app-page.enrollment-charge { padding-bottom: 0; background: var(--color-background-brand-bold); }
+.app-page.enrollment-charge > .app-page-top { background: transparent; color: var(--color-text-inverse); }
+.app-page.enrollment-charge > .app-page-top[data-scrolled='true'] { background: color-mix(in srgb, var(--color-background-brand-bold) 94%, transparent); }
+.app-page.enrollment-charge > .app-page-top .preview-system-status img { filter: invert(1); }
+.app-page.enrollment-charge > .app-page-top .app-page-icon-button { --app-nav-icon-background: transparent; }
 .app-page.enrollment-charge .quick-charge-panel {
   padding-bottom: calc(14px + var(--product-bottom-safe-area, env(safe-area-inset-bottom)));
 }

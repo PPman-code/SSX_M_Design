@@ -115,6 +115,8 @@
 .workbench-course-connector::before { content: ''; width: 1px; height: 100%; background: var(--color-border-lighter); }
 .workbench-course-detail { display: flex; flex-direction: column; flex: 1; min-width: 0; align-items: stretch; gap: 8px; padding: 12px; border-radius: 10px; background: linear-gradient(90deg, var(--color-background-neutral-subtlest) 0%, color-mix(in srgb, var(--color-background-neutral-subtlest) 20%, var(--color-background-surface)) 100%); }
 .workbench-course-detail > div:first-child { min-width: 0; }
+.workbench-course-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.workbench-status-tag { flex: none; }
 .workbench-course-name, .workbench-course-description { margin: 0; line-height: 20px; overflow-wrap: anywhere; }
 .workbench-course-name { font-size: 14px; font-weight: var(--typography-font-weight-medium); color: var(--color-text); }
 .workbench-course-description { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--color-text-subtle); }

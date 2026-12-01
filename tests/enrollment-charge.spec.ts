@@ -12,15 +12,32 @@ test('teacher App charge navigation returns through the charge hub to the workbe
   await chargeEntry.click();
   const chargeHub = page.getByRole('main', { name: '报名收费', exact: true });
   const enrollment = chargeHub.getByRole('region', { name: '主要收费方式' });
-  const temporary = chargeHub.getByRole('region', { name: '扫码收款', exact: true });
-  await expect(enrollment.getByRole('button', { name: /^学员收费/ })).toBeVisible();
-  await expect(temporary.getByText('不生成智校收据，不关联正式学员')).toBeVisible();
-  await expect(temporary.getByRole('button', { name: '收款码', exact: true })).toBeVisible();
-  await expect(temporary.getByRole('button', { name: '扫码收款', exact: true })).toBeVisible();
-  await temporary.getByRole('button', { name: '扫码收款说明' }).click();
-  const help = page.getByRole('dialog', { name: '扫码收款说明' });
-  await expect(help).toBeVisible();
-  await help.getByRole('button', { name: '知道了' }).click();
+  const records = chargeHub.getByRole('region', { name: '收费记录', exact: true });
+  await expect(enrollment.locator('.charge-hero-tile')).toHaveCount(3);
+  await expect(enrollment.getByRole('button', { name: '学员收费', exact: true })).toBeVisible();
+  await expect(records.getByRole('button', { name: '订单管理', exact: true })).toHaveCSS('height', '56px');
+  const helpButton = enrollment.getByRole('button', { name: '仅收款说明', exact: true });
+  await helpButton.click();
+  const help = page.getByRole('dialog', { name: '使用说明', exact: true });
+  await expect(help.getByRole('heading', { name: '1、什么是“仅收款”：' })).toBeVisible();
+  await expect(help.getByRole('heading', { name: '2、“仅收款”后：' })).toBeVisible();
+  await expect(help.getByRole('listitem')).toHaveCount(2);
+  await help.getByRole('button', { name: '知道了', exact: true }).click();
+  await expect(helpButton).toBeFocused();
+
+  const scanEntry = enrollment.getByRole('button', { name: '仅收款', exact: true });
+  await scanEntry.click();
+  const scanActions = page.getByRole('dialog', { name: '仅收款', exact: true });
+  await expect(scanActions.getByRole('button', { name: '收款码', exact: true })).toBeVisible();
+  await scanActions.getByRole('button', { name: '取消', exact: true }).click();
+  await expect(scanEntry).toBeFocused();
+
+  for (const action of ['收款码', '扫码收款']) {
+    await scanEntry.click();
+    await scanActions.getByRole('button', { name: action, exact: true }).click();
+    await expect(scanActions).toBeHidden();
+    await expect(page.getByText(`${action}暂未接入`, { exact: true })).toBeVisible();
+  }
   await enrollment.getByRole('button', { name: /^快速收费/ }).click();
   const quickCharge = page.getByRole('main', { name: '快速收费', exact: true });
   await expect(quickCharge).toBeVisible();

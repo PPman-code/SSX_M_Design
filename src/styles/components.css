@@ -160,7 +160,7 @@ html:has(.mobile-page)::-webkit-scrollbar { display: none; }
 .toast-message { min-width: 0; margin: 0; font-size: var(--typography-font-size-secondary); font-weight: var(--typography-font-weight-regular); line-height: var(--typography-line-height-secondary); text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
 .toast[data-layout="vertical"] { padding: 24px; }
 .toast[data-layout="horizontal"] .toast-content { flex-direction: row; }
-.toast-icon { flex-shrink: 0; width: 32px; height: 32px; font-size: 32px; }
+.toast[data-layout="vertical"] .toast-icon { flex-shrink: 0; width: 32px; height: 32px; font-size: 32px; }
 .toast[data-layout="horizontal"] .toast-icon { width: 24px; height: 24px; font-size: 24px; }
 .toast-icon--loading { animation: button-spin .8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .toast-icon--loading { animation: none; } }
