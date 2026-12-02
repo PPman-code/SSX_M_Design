@@ -26,7 +26,7 @@ type WorkbenchCourse = {
 // Fixed Figma samples deliberately show several states at once, independent of device time.
 const courses: readonly WorkbenchCourse[] = [
   { time: '08:00–08:45', className: '少儿水彩 · A 班', room: '城东校区 · 教室 01', phase: 'finished', attendance: 'recorded', attendanceCount: 7, total: 10 },
-  { time: '09:00–09:45', className: '阅读写作 · B 班', room: '城东校区 · 教室 02', phase: 'finished', attendance: 'overdue', attendanceCount: 0, total: 10 },
+  { time: '09:00–09:45', className: '小学高段阅读理解与创意写作提升课程 · 周二晚间 B 班', room: '城东校区 · 教室 02', phase: 'finished', attendance: 'overdue', attendanceCount: 0, total: 10 },
   { time: '10:00–11:00', className: '素描基础 · C 班', room: '城东校区 · 教室 03', phase: 'ongoing', attendance: 'recorded', attendanceCount: 7, total: 10 },
   { time: '14:00–14:45', className: '创意手工 · A 班', room: '城西校区 · 教室 04', phase: 'upcoming', attendance: 'pending', attendanceCount: 0, total: 10 },
   { time: '16:00–16:45', className: '硬笔书法 · B 班', room: '城西校区 · 教室 05', phase: 'upcoming', attendance: 'pending', attendanceCount: 0, total: 10 },
@@ -35,7 +35,7 @@ const courses: readonly WorkbenchCourse[] = [
 const courseHistory: readonly { daysAgo: number; courses: readonly WorkbenchCourse[] }[] = [
   { daysAgo: 0, courses },
   { daysAgo: 1, courses: [
-    { time: '10:30–11:30', className: '数学思维 · 启蒙班', room: '城东校区 · 教室 02', phase: 'finished', attendance: 'overdue', attendanceCount: 0, total: 12 },
+    { time: '10:30–11:30', className: '低年级趣味数学思维与逻辑推理训练课程 · 周一启蒙班', room: '城东校区 · 教室 02', phase: 'finished', attendance: 'overdue', attendanceCount: 0, total: 12 },
     { time: '16:00–16:45', className: '钢琴启蒙 · B 班', room: '城西校区 · 教室 05', phase: 'finished', attendance: 'overdue', attendanceCount: 0, total: 8 },
   ] },
   { daysAgo: 3, courses: [
@@ -47,23 +47,6 @@ const overdueCourseGroups = courseHistory
   .filter(group => group.courses.length > 0);
 const overdueCount = overdueCourseGroups.reduce((total, group) => total + group.courses.length, 0);
 
-const followUpItems = [
-  { id: 'f1', student: '张小凡', meta: '初一数学体验课 · 城东校区', status: '今日待跟进', tone: 'warning' as const },
-  { id: 'f2', student: '李思思', meta: '少儿美术试听 · 城东校区', status: '逾期未跟进', tone: 'danger' as const },
-  { id: 'f3', student: '陈嘉豪', meta: '编程启蒙咨询 · 城西校区', status: '今日待跟进', tone: 'warning' as const },
-  { id: 'f4', student: '周小雨', meta: '钢琴一对一 · 城西校区', status: '待回访', tone: 'neutral' as const },
-] as const;
-
-const reviewItems = [
-  { id: 'r1', title: '少儿水彩 · A 班', meta: '08:00–08:45 · 城东校区 · 教室 01', count: '7人待点评' },
-  { id: 'r2', title: '阅读写作 · B 班', meta: '09:00–09:45 · 城东校区 · 教室 02', count: '8人待点评' },
-  { id: 'r3', title: '素描基础 · C 班', meta: '10:00–11:00 · 城东校区 · 教室 03', count: '5人待点评' },
-] as const;
-
-const approvalItems = [
-  { id: 'a1', title: '退费申请 · 王小明', meta: '阅读写作 · 应收 ¥1,200.00 · 制单人 李老师', status: '待审批', tone: 'warning' as const },
-] as const;
-
 const reportPreviews = ['运营日报', '校区报表', '招生转化', '课消收入'];
 const workbenchDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
 const courseStatuses = { finished: '已上课', ongoing: '上课中', upcoming: '待上课' };
@@ -71,12 +54,12 @@ const attendanceLabels: Record<AttendanceStatus, string> = { recorded: '已点�
 
 export type TodoTab = 'today-courses' | 'roll-call' | 'follow-up' | 'review' | 'approval';
 
-const todoTabs: readonly { value: TodoTab; label: string; count: number; showBadge?: boolean; icon: string; id: string; panelId: string }[] = [
-    { value: 'today-courses', label: '今日课程', count: courses.length, icon: 'todo-roll-call.svg', id: 'wb-tab-today-courses', panelId: 'wb-panel-today-courses' },
-    { value: 'roll-call', label: '待点名', count: overdueCount, showBadge: true, icon: 'todo-pending-call.svg', id: 'wb-tab-roll-call', panelId: 'wb-panel-roll-call' },
-    { value: 'review', label: '待点评', count: reviewItems.length, showBadge: true, icon: 'todo-review.svg', id: 'wb-tab-review', panelId: 'wb-panel-review' },
-    { value: 'follow-up', label: '待跟进', count: followUpItems.length, showBadge: true, icon: 'todo-follow-up.svg', id: 'wb-tab-follow-up', panelId: 'wb-panel-follow-up' },
-    { value: 'approval', label: '待审批', count: approvalItems.length, showBadge: true, icon: 'todo-approval.svg', id: 'wb-tab-approval', panelId: 'wb-panel-approval' },
+const todoTabs: readonly { value: TodoTab; label: string; count: number; icon: string; id: string; panelId: string }[] = [
+  { value: 'today-courses', label: '今日课程', count: courses.length, icon: 'todo-roll-call.svg', id: 'wb-tab-today-courses', panelId: 'wb-panel-today-courses' },
+  { value: 'roll-call', label: '待点名', count: overdueCount, icon: 'todo-pending-call.svg', id: 'wb-tab-roll-call', panelId: 'wb-panel-roll-call' },
+  { value: 'review', label: '待点评', count: 0, icon: 'todo-review.svg', id: 'wb-tab-review', panelId: 'wb-panel-review' },
+  { value: 'follow-up', label: '待跟进', count: 0, icon: 'todo-follow-up.svg', id: 'wb-tab-follow-up', panelId: 'wb-panel-follow-up' },
+  { value: 'approval', label: '待审批', count: 0, icon: 'todo-approval.svg', id: 'wb-tab-approval', panelId: 'wb-panel-approval' },
 ];
 
 export function WorkbenchTodoTabs({ todoTab, onSelect, scrollLeft = 0, onScrollLeftChange, inHeader = false, hidden = false }: {
@@ -127,7 +110,7 @@ export function WorkbenchTodoTabs({ todoTab, onSelect, scrollLeft = 0, onScrollL
               <img src={`${assets}todo-tabs/${tab.icon}`} width="18" height="18" alt="" />
             </span>
             <span className="workbench-v2-tile-label">{tab.label}</span>
-            {tab.showBadge && tab.count > 0 && (
+            {!selected && tab.count > 0 && (
               <span className="workbench-v2-tile-badge" aria-hidden="true">{tab.count}</span>
             )}
           </button>
@@ -137,25 +120,31 @@ export function WorkbenchTodoTabs({ todoTab, onSelect, scrollLeft = 0, onScrollL
   );
 }
 
-function WorkbenchCourseList({ items, onRollCall }: { items: readonly WorkbenchCourse[]; onRollCall: () => void }) {
+function WorkbenchCourseList({ items, onRollCall, showTimeline = true }: {
+  items: readonly WorkbenchCourse[];
+  onRollCall: () => void;
+  showTimeline?: boolean;
+}) {
   return <ul className="home-lessons workbench-course-list">
     {items.map(({ time, className, room, phase, attendance, attendanceCount, total }) => {
       const status = courseStatuses[phase];
       const [start, end] = time.split('–');
-      return <li className="workbench-course" data-phase={phase} data-attendance={attendance} key={time}>
+      return <li className="workbench-course" data-phase={showTimeline ? phase : undefined} data-attendance={attendance} key={time}>
         <div className="workbench-course-meta">
-          <span className="app-course-dot" aria-hidden="true" />
-          <div className="workbench-course-time"><strong>{time}</strong><Tag size="sm" tone="neutral">{courseDurationMinutes(start, end)}分钟</Tag><span className="sr-only">{status}</span></div>
+          {showTimeline && <span className="app-course-dot" aria-hidden="true" />}
+          <div className="workbench-course-time"><strong>{time}</strong><Tag size="sm" tone="neutral">{courseDurationMinutes(start, end)}分钟</Tag>{showTimeline && <span className="sr-only">{status}</span>}</div>
         </div>
         <div className="workbench-course-body">
-          <span className="workbench-course-connector" aria-hidden="true" />
+          {showTimeline && <span className="workbench-course-connector" aria-hidden="true" />}
           <div className="workbench-course-detail">
             <div>
               <div className="workbench-course-title-row">
                 <p className="workbench-course-name">{className}</p>
-                <Tag size="sm" className="workbench-status-tag" tone={attendance === 'recorded' ? 'success' : attendance === 'overdue' ? 'danger' : 'warning'}>
-                  {attendanceLabels[attendance]}
-                </Tag>
+                {showTimeline && (
+                  <Tag size="sm" className="workbench-status-tag" tone={attendance === 'recorded' ? 'success' : attendance === 'overdue' ? 'danger' : 'warning'}>
+                    {attendanceLabels[attendance]}
+                  </Tag>
+                )}
               </div>
               <p className="workbench-course-description">
                 <span>{room}</span>
@@ -182,7 +171,12 @@ export function TeacherWorkbenchV2({
   tabScrollLeft = 0,
   onTabScrollLeftChange,
   onOpenEntry,
+  onOpenWorkbench,
+  onOpenCharge,
+  onOpenSchedule,
+  onOpenRollCall,
   onOpenMyRollCall,
+  onOpenOrders,
   onOpenApproval,
   onOpenReport,
   reportRef,
@@ -194,6 +188,7 @@ export function TeacherWorkbenchV2({
   onTabsStuckChange?: (stuck: boolean) => void;
   tabScrollLeft?: number;
   onTabScrollLeftChange?: (left: number) => void;
+  onOpenWorkbench: () => void;
   onOpenEntry: () => void; onOpenCharge: () => void; onOpenSchedule: () => void; onOpenRollCall: () => void; onOpenMyRollCall: () => void; onOpenOrders: () => void; onOpenFollowUp: () => void; onOpenApproval: () => void; onOpenReport: () => void; reportRef: RefObject<HTMLButtonElement | null>; showReport: boolean;
 }) {
   const [internalTodoTab, setInternalTodoTab] = useState<TodoTab>('today-courses');
@@ -269,6 +264,19 @@ export function TeacherWorkbenchV2({
       </section>}
     </div>
 
+    <section className="home-card" aria-labelledby="workbench-v2-features">
+      <div className="home-card-heading">
+        <h2 id="workbench-v2-features">常用功能</h2>
+        <Button className="workbench-heading-action" variant="text" onClick={onOpenWorkbench} aria-label="打开工作台"><Icon name="right" size="base" /></Button>
+      </div>
+      <div className="home-grid">
+        {features.map(([label, tone, icon]) => <button key={label} type="button" className="home-entry" onClick={label === '收费' ? onOpenCharge : label === '课表' ? onOpenSchedule : label === '点名' ? onOpenRollCall : label === '订单' ? onOpenOrders : onOpenEntry}>
+          <span className="workbench-feature-icon" data-tone={tone}><Icon name={icon} size="lg" /></span>
+          <span>{label}</span>
+        </button>)}
+      </div>
+    </section>
+
     <div ref={tabsSlotRef} className="workbench-v2-tabs-slot">
       <WorkbenchTodoTabs
         todoTab={todoTab}
@@ -285,14 +293,24 @@ export function TeacherWorkbenchV2({
         <div id="wb-panel-today-courses" role="tabpanel" aria-labelledby="wb-tab-today-courses" className="workbench-v2-panel">
           <div className="workbench-v2-stats-row">
             <Button
-              className="workbench-heading-action workbench-v2-course-stats"
-              variant="text"
+              className="workbench-v2-course-stats"
+              variant="ghost"
               onClick={onOpenMyRollCall}
               aria-label={`课程 ${courses.length}，已点名 ${recordedCount}，待点名 ${pendingRollCallCount}`}
             >
-              <span>课程 <strong>{courses.length}</strong></span>
-              <span>已点名 <strong>{recordedCount}</strong></span>
-              <span>待点名 <strong className={pendingRollCallCount > 0 ? 'is-warning' : undefined}>{pendingRollCallCount}</strong></span>
+              <span className="workbench-v2-course-metric">
+                <strong>{courses.length}</strong>
+                <span>课程总数</span>
+              </span>
+              <span className="workbench-v2-course-metric">
+                <strong>{recordedCount}</strong>
+                <span>已点名</span>
+              </span>
+              <span className="workbench-v2-course-metric">
+                <strong className={pendingRollCallCount > 0 ? 'is-warning' : undefined}>{pendingRollCallCount}</strong>
+                <span>待点名</span>
+              </span>
+              <Icon name="right" size="sm" className="workbench-v2-course-stats-chevron" />
             </Button>
           </div>
           <WorkbenchCourseList items={courses} onRollCall={onOpenEntry} />
@@ -306,7 +324,7 @@ export function TeacherWorkbenchV2({
             date.setDate(date.getDate() - group.daysAgo);
             return <section className="workbench-overdue-group" key={group.daysAgo}>
               <h3><time dateTime={date.toLocaleDateString('sv-SE')}>{workbenchDate.format(date)}</time></h3>
-              <WorkbenchCourseList items={group.courses} onRollCall={onOpenEntry} />
+              <WorkbenchCourseList items={group.courses} onRollCall={onOpenEntry} showTimeline={false} />
             </section>;
           }) : <div className="workbench-v2-empty">
             <EmptyStateIllustration />

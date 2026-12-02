@@ -26,7 +26,7 @@ export function WorkbenchNavigation({ version = 'v2', view, onChange, onAira }: 
   return <div className="workbench-navigation is-v2" style={{ '--tab-index': activeIndex } as CSSProperties}>
     <TabBar<WorkbenchView> label="工作台导航" active={view} items={[
       { id: 'home', label: '首页', marker: <span className="workbench-nav-marker"><Icon name="tab-home" size="lg" /></span> },
-      { id: 'features', label: '功能', marker: <span className="workbench-nav-marker"><Icon name="tab-features" size="lg" /></span> },
+      { id: 'features', label: '工作台', marker: <span className="workbench-nav-marker"><Icon name="tab-features" size="lg" /></span> },
       { id: 'mine', label: '我的', marker: <span className="workbench-nav-marker"><Icon name="tab-mine" size="lg" /></span> },
     ]} onSelect={onChange} />
     <button type="button" className="workbench-aira-fab" aria-label="AIRA" onClick={onAira}>

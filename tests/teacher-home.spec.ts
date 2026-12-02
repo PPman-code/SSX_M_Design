@@ -302,7 +302,13 @@ test('roll call uses the same floating AIRA placement as the business dashboard'
   const dashboardPosition = (await aira.boundingBox())!;
   const back = page.getByRole('button', { name: '返回首页', exact: true });
   await back.click();
-  await page.getByRole('button', { name: '功能', exact: true }).click();
+  const navigation = page.getByRole('navigation', { name: '工作台导航', exact: true });
+  const workbenchTab = navigation.getByRole('button', { name: '工作台', exact: true });
+  const shortcut = page.getByRole('region', { name: '常用功能', exact: true }).getByRole('button', { name: '打开工作台', exact: true });
+  await expect(shortcut).toHaveText('');
+  await shortcut.click();
+  await expect(workbenchTab).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('region', { name: '更多功能', exact: true })).toBeVisible();
   await page.getByRole('region', { name: '常用功能' }).getByRole('button', { name: '点名', exact: true }).click();
   const rollCall = page.getByRole('main', { name: '上课点名', exact: true });
   const firstCourse = rollCall.getByRole('listitem').first();
@@ -376,6 +382,7 @@ test('workspace can hide the workbench report without leaving a gap above tasks'
   const toggle = page.getByRole('switch', { name: '显示经营数据专区' });
   const tasks = frame.getByRole('tablist', { name: '我的待办' });
   const report = frame.getByRole('region', { name: '经营数据专区' });
+  const features = frame.getByRole('region', { name: '常用功能', exact: true });
   await expect(report).toBeVisible();
   await expect(toggle).toBeChecked();
   await expect(frame.getByRole('tab', { name: /待点名/ })).toBeVisible();
@@ -396,8 +403,9 @@ test('workspace can hide the workbench report without leaving a gap above tasks'
   const hiddenTop = await tasks.evaluate(card => card.getBoundingClientRect().top);
   expect(hiddenTop).toBeLessThan(initialTop - 60);
   expect(await portraitGeometry()).toEqual(initialPortrait);
-  expect(hiddenTop).toBeLessThanOrEqual(reportTop + 32);
-  expect(hiddenTop).toBeLessThan(initialPortrait.y + initialPortrait.height);
+  const featuresTop = await features.evaluate(card => card.getBoundingClientRect().top);
+  expect(featuresTop).toBeLessThanOrEqual(reportTop + 32);
+  expect(featuresTop).toBeLessThan(initialPortrait.y + initialPortrait.height);
   await expect(page.getByRole('link', { name: '独立打开' })).toHaveAttribute('href', /workbenchReport=hidden/);
   if (process.env.SSX_WORKBENCH_SCREENSHOT) {
     await frame.locator('.product-page').screenshot({ path: process.env.SSX_WORKBENCH_SCREENSHOT });
@@ -490,7 +498,7 @@ test('schedule navigation title and date dropdowns use neutral text', async ({ p
   await page.getByLabel('密码', { exact: true }).fill('888888');
   await page.getByRole('button', { name: '登录', exact: true }).click();
 
-  await page.getByRole('button', { name: '功能', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
   const features = page.getByRole('region', { name: '常用功能' });
   const back = page.getByRole('button', { name: '返回首页', exact: true });
   await features.getByRole('button', { name: '课表', exact: true }).click();

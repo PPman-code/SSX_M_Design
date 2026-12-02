@@ -62,14 +62,34 @@ test('teacher App lists complete home version names and loads the shared empty i
   await version.selectOption('v1');
   await expect(frame.getByRole('region', { name: '今日上课', exact: true })).toBeVisible();
   await version.selectOption('v2');
-  await frame.getByRole('tab', { name: '待点名 (4)', exact: true }).click();
+  const todayBadge = frame.getByRole('tab', { name: '今日课程 (5)', exact: true }).locator('.workbench-v2-tile-badge');
+  await expect(todayBadge).toHaveCount(0);
+  const rollCallTab = frame.getByRole('tab', { name: '待点名 (4)', exact: true });
+  const rollCallBadge = rollCallTab.locator('.workbench-v2-tile-badge');
+  await expect(rollCallBadge).toHaveText('4');
+  await rollCallTab.click();
+  await expect(rollCallBadge).toHaveCount(0);
+  await expect(todayBadge).toHaveText('5');
   const overdue = frame.getByRole('tabpanel', { name: '待点名 (4)', exact: true });
-  await expect(overdue.getByRole('heading', { level: 3 })).toHaveText(['11月24日星期二', '11月23日星期一', '11月21日星期六']);
+  const dates = overdue.getByRole('heading', { level: 3 });
+  await expect(dates).toHaveText(['11月24日星期二', '11月23日星期一', '11月21日星期六']);
+  await expect(dates.first()).toHaveCSS('font-size', '12px');
+  await expect(dates.first()).toHaveCSS('text-align', 'center');
+  await expect(overdue.locator('.app-course-dot, .workbench-course-connector')).toHaveCount(0);
   await expect(overdue.getByRole('listitem')).toHaveCount(4);
-  await expect(overdue.locator('.workbench-status-tag')).toHaveText(Array(4).fill('超时未点名'));
+  await expect(overdue.locator('.workbench-status-tag')).toHaveCount(0);
   await expect(overdue.locator('.workbench-attendance-count')).toHaveText(['出勤：0/10', '出勤：0/12', '出勤：0/8', '出勤：0/14']);
 
-  await frame.getByRole('tab', { name: /待点评/ }).click();
+  for (const label of ['待点评', '待跟进', '待审批']) {
+    const emptyTab = frame.getByRole('tab', { name: `${label} (0)`, exact: true });
+    await expect(emptyTab).toBeVisible();
+    await expect(emptyTab.locator('.workbench-v2-tile-badge')).toHaveCount(0);
+  }
+
+  const reviewTab = frame.getByRole('tab', { name: '待点评 (0)', exact: true });
+  await reviewTab.click();
+  await expect(reviewTab.locator('.workbench-v2-tile-badge')).toHaveCount(0);
+  await expect(rollCallBadge).toHaveText('4');
   const empty = frame.getByRole('tabpanel', { name: /待点评/ });
   await expect(empty.getByText('暂无待点评课次', { exact: true })).toBeVisible();
   const illustration = empty.locator('img.empty-state-illustration');

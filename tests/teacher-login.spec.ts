@@ -224,7 +224,7 @@ test('login opens with phone by default and account login supports replacement p
 test('unavailable App entries share the same toast without selecting the attendance task', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date(2026, 10, 24, 10, 45));
-  await page.goto(`${route}&chrome=app&payment=enabled`);
+  await page.goto(`${route}&chrome=app&payment=enabled&workbenchVersion=v1`);
   const toast = page.locator('.toast[data-type="text"]').getByText('功能暂未接入', { exact: true });
   const agreement = page.getByRole('button', { name: '《服务协议》', exact: true });
   await agreement.click();
@@ -486,7 +486,7 @@ test('phone login opens a dedicated verification page and returns to the entered
 
 test('App prospective customers exposes the filter beside search and keeps sorting in More', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${route}&chrome=app`);
+  await page.goto(`${route}&chrome=app&workbenchVersion=v1`);
   await page.getByRole('button', { name: '账号登录' }).click();
   await enterAccount(page, 'teacher@example.com');
   await page.getByRole('button', { name: '登录', exact: true }).click();

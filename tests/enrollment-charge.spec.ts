@@ -8,7 +8,7 @@ test('teacher App charge navigation returns through the charge hub to the workbe
   await page.getByLabel('密码', { exact: true }).fill('888888');
   await page.getByRole('button', { name: '登录', exact: true }).click();
 
-  await page.getByRole('button', { name: '功能', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
   const chargeEntry = page.getByRole('button', { name: '收费', exact: true });
   await chargeEntry.click();
   const chargeHub = page.getByRole('main', { name: '报名收费', exact: true });
@@ -169,7 +169,7 @@ test('teacher App order management uses navigation controls and filters demo ord
   await page.getByLabel('密码', { exact: true }).fill('888888');
   await page.getByRole('button', { name: '登录', exact: true }).click();
 
-  await page.getByRole('button', { name: '功能', exact: true }).click();
+  await page.getByRole('button', { name: '工作台', exact: true }).click();
   await page.getByRole('button', { name: '订单', exact: true }).click();
   const orders = page.getByRole('main', { name: '订单管理', exact: true });
   const nav = page.getByRole('navigation', { name: 'App 顶部导航', exact: true });

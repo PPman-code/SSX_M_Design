@@ -121,6 +121,7 @@
   border: 0;
   border-radius: 9999px;
   background: transparent;
+  box-shadow: 0 4px 16px var(--color-shadow);
   pointer-events: auto;
 }
 .workbench-aira-fab .workbench-aira-mark,
